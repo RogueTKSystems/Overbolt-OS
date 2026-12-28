@@ -46,25 +46,17 @@ import kotlin.math.sqrt
 
 /**
  * =========================================================================================
- * OVERBOLT OS — CAMERAX MOTION, THEFT VIDEO, 5-MIN ROLLING BUFFER & TRAFFIC STOP ENGINE
+ * OVERBOLT OS - CAMERAX MOTION, THEFT VIDEO, 5-MIN ROLLING BUFFER & TRAFFIC STOP ENGINE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Android's Jetpack CameraX lets one physical phone camera run up to 3 parallel "UseCases"
- * simultaneously without writing raw Camera2 boilerplate:
- *   1. `Preview`       -> Shows the live viewfinder inside the app (`PreviewView`).
- *   2. `ImageAnalysis` -> Hands us every incoming video frame (`ImageProxy`) on a single
- *                         background thread (`cameraExecutor`). We downsample the Y (brightness)
- *                         plane into an 8x8 luminance grid and compare it to the previous frame
- *                         to detect human/vehicle motion without draining the battery or needing
- *                         an ML model!
- *   3. `ImageCapture`  -> Snaps crisp JPEG snapshots for Sentry periodic check-ins or motion alerts.
- *   4. `VideoCapture`  -> Records compressed H.264 MP4 clips:
- *                         • Video-only 10s clips for Theft Emergency Sentry alerts
- *                         • Rolling circular 5-minute local pre-stop buffer (prunes oldest clips
- *                           automatically so phone storage never fills up)
- *                         • Continuous 15s Video+Audio evidence segments during Police Traffic Stop
- *                           Mode (only requests `RECORD_AUDIO` when explicitly activated).
+ * [L3 Basic] Runs live phone camera previews, motion snapshots, rolling pre-stop clips, and
+ * continuous Traffic Stop recording.
+ *
+ * [L2 Intermediate] Binds CameraX `Preview`, `ImageCapture`, `ImageAnalysis` (8x6 luminance
+ * delta grid), and H.264 `VideoCapture`, pruning the circular pre-stop buffer to 5 clips.
+ *
+ * [L1 Advanced] Executes Y-plane analysis on a dedicated single-thread executor, manages
+ * runtime `RECORD_AUDIO` metering (`AudioRecord`), and probes RTMPS TLS/TCP sockets asynchronously.
  */
 data class CameraPipelineState(
     val cameraBound: Boolean = false,
@@ -76,7 +68,7 @@ data class CameraPipelineState(
     val rtmpsPrimaryStatus: String = "Standby",
     val rtmpsBackupStatus: String = "Standby",
     val lastCaptureFilePath: String? = null,
-    val statusDetail: String = "Camera ready — grant CAMERA permission to bind live pipeline"
+    val statusDetail: String = "Camera ready - grant CAMERA permission to bind live pipeline"
 )
 
 class SentryAndTrafficCameraEngine(

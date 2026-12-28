@@ -26,7 +26,7 @@ firmware/secrets.h
 .aistudio/
 .build-outputs/
 
-# Privacy & PII Shield — NEVER commit AI Studio chat attachments, debug logs, seeds, videos, or personal exports
+# Privacy & PII Shield - NEVER commit AI Studio chat attachments, debug logs, seeds, videos, or personal exports
 public/
 public/assets/aistudio/
 OverBolt_Debug_Log*.txt

@@ -1,12 +1,16 @@
 package com.example.overbolt.ui
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.overbolt.audio.BoltAudioAndVoiceCoach
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.dashcam.IiweyDashCamClient
 import com.example.overbolt.data.local.*
 import com.example.overbolt.data.prefs.OverBoltPreferences
@@ -30,6 +34,7 @@ import com.example.overbolt.export.OverBoltUniversalImportExportEngine
 import com.example.overbolt.importers.MlKitReceiptAndChargeOcrEngine
 import com.example.overbolt.importers.ReceiptOcrProvider
 import com.example.overbolt.importers.StreamingTimelineAndAbrpImporter
+import com.example.overbolt.network.ApkInstallLaunchOutcome
 import com.example.overbolt.network.GitHubReleaseUpdater
 import com.example.overbolt.network.GitHubUpdateUiState
 import com.example.overbolt.network.WeatherFrostAndExternalApisClient
@@ -56,14 +61,16 @@ import kotlin.math.max
 
 /**
  * =========================================================================================
- * OVERBOLT OS — MASTER ANDROID VIEWMODEL (MVVM STATE HUB)
+ * OVERBOLT OS - MASTER ANDROID VIEWMODEL (MVVM STATE HUB)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * A ViewModel survives phone screen rotations and holds all live UI state in reactive
- * `StateFlow` streams. Every button tap on any of our 6 screens calls a clean function here,
- * which coordinates Room SQLite, DataStore, Vgate BLE, ML Kit OCR, Open-Meteo, IIWEY N5,
- * and our FIFO Financial Engine on background threads without freezing the screen.
+ * [L3 Basic] Keeps all screen data alive when rotating your phone and connects button taps
+ * across tabs to the database, OBD2 scanner, watch bridge, and exporters.
+ * [L2 Intermediate] Extends `AndroidViewModel` and coordinates Room SQLite, Preferences DataStore,
+ * Vgate BLE/SPP, ML Kit OCR, Open-Meteo, IIWEY N5, and FIFO calculations on coroutines.
+ * [L1 Advanced] Exposes immutable `StateFlow` streams with `SharingStarted.WhileSubscribed(5000)`,
+ * combines telemetry and `OverBoltSettings` reactively for configurable speed interlocks, and
+ * serializes lossless `_preserved_future_data` migrations plus sanitized Support Bundles.
  */
 class OverBoltViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -122,13 +129,19 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
     val currentAppVersionName: String = BuildConfig.VERSION_NAME
     val currentAppVersionCode: Int = BuildConfig.VERSION_CODE
     val currentAppBuildUtc: String = BuildConfig.BUILD_TIMESTAMP_UTC
-    val defaultBuildGithubRepo: String = BuildConfig.GITHUB_REPO
+    val defaultBuildGithubRepo: String = if (OverBoltBranding.isUnbranded) {
+        ""
+    } else {
+        GitHubReleaseUpdater.migrateLegacyRepoSlug(
+            BuildConfig.GITHUB_REPO.ifBlank { OverBoltBranding.githubRepoSlug }
+        )
+    }
     val installedSigningCertShort: String? = githubUpdater.getInstalledSigningCertShort(application)
+    val isSelfApkInstallSupported: Boolean = githubUpdater.isSelfApkInstallDeclared(application)
 
     private val _githubUpdateState = MutableStateFlow<GitHubUpdateUiState>(GitHubUpdateUiState.Idle)
     val githubUpdateState: StateFlow<GitHubUpdateUiState> = _githubUpdateState.asStateFlow()
 
-    // Live download progress (0..100%) and cached APK handle for direct in-app GitHub updates
     private val _apkDownloadProgress = MutableStateFlow<Int?>(null)
     val apkDownloadProgress: StateFlow<Int?> = _apkDownloadProgress.asStateFlow()
 
@@ -140,9 +153,9 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
 
     // --- Reactive Streams from Room & DataStore (initialized BEFORE coordinators/servers!) ---
     val telemetry: StateFlow<BoltLiveTelemetry> = obdClient.telemetry
-    val isDrivingLocked: StateFlow<Boolean> = telemetry
-        .map { it.speedMph > 5.0 }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val isDrivingLocked: StateFlow<Boolean> = combine(telemetry, repository.settings) { live, curSettings ->
+        live.speedMph > curSettings.theaterVideoCutoffSpeedMph.coerceIn(1, 123).toDouble()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     val discoveredBleDevices: StateFlow<List<ScannedBleDevice>> = obdClient.discoveredDevices
 
     val jobs: StateFlow<List<JobEntity>> = repository.activeJobs
@@ -482,8 +495,8 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
                         val uri = if (stage == 2) curSettings.dcfcStep2AudioUri else curSettings.dcfcStep1AudioUri
                         audioCoach.triggerDcfcStepDownAlert(stage, uri)
                         postStatus(
-                            if (stage == 2) "DCFC 68% Unplug Cliff reached — triggered Step-2 audio alert!"
-                            else "DCFC 55% Step-Down reached — triggered Step-1 audio alert!"
+                            if (stage == 2) "DCFC 68% Unplug Cliff reached: triggered Step-2 audio alert!"
+                            else "DCFC 55% Step-Down reached: triggered Step-1 audio alert!"
                         )
                     }
                 } else {
@@ -528,7 +541,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
     fun trigger96CellScan() {
         val queued = obdClient.request96CellScan()
         postStatus(
-            if (queued) "Scanning all 96 HV battery cell groups from Bolt BECM (7E4) — takes ~5 seconds..."
+            if (queued) "Scanning all 96 HV battery cell groups from Bolt BECM (7E4) (takes ~5 seconds)..."
             else "Connect Vgate iCar Pro 2S first to read all 96 live battery cells."
         )
     }
@@ -546,7 +559,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
 
     fun startSafetyBenchSimulation(scenario: String) {
         obdClient.startSafetySimulation(scenario)
-        postStatus("Park/Bench Safety Simulation started ($scenario) — not reading live CAN bus.")
+        postStatus("Park/Bench Safety Simulation started ($scenario): not reading live CAN bus.")
     }
 
     fun stopSafetyBenchSimulation() {
@@ -1025,7 +1038,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
     fun clearObdDtcFaults() {
         viewModelScope.launch {
             val ok = obdClient.clearStoredDtcFaults()
-            postStatus(if (ok) "Sent Mode 04 Clear DTC command — cleared stored EV fault codes." else "Could not clear DTCs — verify Vgate BLE connection.")
+            postStatus(if (ok) "Sent Mode 04 Clear DTC command: cleared stored EV fault codes." else "Could not clear DTCs; verify Vgate connection.")
         }
     }
 
@@ -1339,7 +1352,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
                 )
             }
             val snap = repository.getFullBackupSnapshot()
-            val fileName = "OverBolt_FullVault_Backup_$dateTag.json"
+            val fileName = "${OverBoltBranding.exportFilePrefix}FullVault_Backup_$dateTag.json"
             val res = exporter.uploadJsonBackupToNetworkEndpoint(
                 endpointBaseUrl = endpointUrl,
                 username = username,
@@ -1462,26 +1475,31 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
     }
 
     // =====================================================================================
-    // GITHUB RELEASES UPDATE CHECKER & OFFLINE HANDBOOK PDF EXPORTER
+    // GITHUB RELEASES DIRECT IN-APP UPDATER & OFFLINE HANDBOOK PDF EXPORTER
     // =====================================================================================
     /**
-     * Checks GitHub Releases API for the newest OverBolt OS build (including the rolling
-     * `latest` pre-release published on every push to main). Never requests or triggers
-     * `REQUEST_INSTALL_PACKAGES`; instead returns verified browser links for compliant updates.
+     * Checks GitHub Releases API for the newest OverBolt OS build (including incremental auto-push
+     * releases) so users can download and install APK updates directly in-app.
      */
     fun checkForGitHubUpdates(repoSlugInput: String) {
+        if (!OverBoltBranding.allowUpdateChecker) {
+            val msg = "GitHub update checks are disabled in Unbranded Preview builds."
+            _githubUpdateState.value = GitHubUpdateUiState.Error(msg)
+            postStatus(msg)
+            return
+        }
         viewModelScope.launch {
+            _apkInstallError.value = null
             val rawCandidate = repoSlugInput.trim().ifBlank { defaultBuildGithubRepo }
             val normalized = githubUpdater.normalizeRepoSlug(rawCandidate)
             if (normalized == null) {
-                val msg = "Enter a GitHub repo as owner/repo (e.g. yourname/Overbolt-OS-Bolt-EV)."
+                val msg = "Enter a GitHub repo as owner/repo (e.g. RogueTKSystems/Overbolt-OS)."
                 _githubUpdateState.value = GitHubUpdateUiState.Error(msg)
                 postStatus(msg)
                 return@launch
             }
             // Persist the user's chosen repo (or fork) so future checks are 1-tap
             repository.updateSettings { it.copy(githubUpdateRepoSlug = normalized) }
-            _apkInstallError.value = null
             _githubUpdateState.value = GitHubUpdateUiState.Checking
             val result = githubUpdater.checkLatestRelease(
                 rawRepoSlug = normalized,
@@ -1494,8 +1512,8 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
                     when {
                         info.isUpdateAvailable -> "Update found on GitHub: ${info.releaseTitle}"
                         info.isRemoteOlderThanInstalled ->
-                            "GitHub latest (${info.remoteVersionCode}) is older than this phone ($currentAppVersionCode) — push latest workflow."
-                        else -> "OverBolt OS is up to date (${info.releaseTitle})."
+                            "GitHub latest (${info.remoteVersionCode}) is older than this phone ($currentAppVersionCode). Push latest workflow."
+                        else -> "${OverBoltBranding.appDisplayName} is up to date (${info.releaseTitle})."
                     }
                 )
             }.onFailure { err ->
@@ -1507,67 +1525,72 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Downloads the selected GitHub Release `.apk` directly into app cache with live 0..100%
-     * progress and hands it to Android's native Package Installer via `FileProvider` for an
-     * in-place update (preserving all Room trips, charges, and settings).
+     * Downloads the release APK directly to scoped app cache and launches Android's in-app
+     * package installer without routing users out to the GitHub website.
      */
     fun downloadAndInstallGitHubApk(apkUrl: String, fileName: String) {
-        if (_apkDownloadProgress.value != null) return
         viewModelScope.launch {
-            _apkDownloadProgress.value = 0
-            _downloadedUpdateApkFile.value = null
             _apkInstallError.value = null
+            _apkDownloadProgress.value = 0
             val app = getApplication<Application>()
             val downloadResult = githubUpdater.downloadApkToCache(
                 context = app,
                 apkUrl = apkUrl,
-                fileName = fileName,
-                onProgress = { pct -> _apkDownloadProgress.value = pct }
-            )
+                fileName = fileName
+            ) { pct ->
+                _apkDownloadProgress.value = pct
+            }
             _apkDownloadProgress.value = null
             downloadResult.onSuccess { apkFile ->
                 _downloadedUpdateApkFile.value = apkFile
-                val installResult = githubUpdater.launchSystemApkInstaller(app, apkFile)
-                installResult.onSuccess { msg ->
-                    _apkInstallError.value = null
-                    postStatus(msg)
-                }.onFailure { err ->
-                    val errMsg = err.message ?: "Unable to launch package installer."
-                    _apkInstallError.value = errMsg
-                    postStatus("Installer launch failed: $errMsg")
-                }
+                installCachedUpdateApk()
             }.onFailure { err ->
-                val errMsg = err.message ?: "network error"
-                _apkInstallError.value = "APK download failed: $errMsg"
-                postStatus("APK download failed: $errMsg")
+                val msg = err.message ?: "Failed to download ${OverBoltBranding.appDisplayName} update APK."
+                _apkInstallError.value = msg
+                postStatus("APK download failed: $msg")
             }
         }
     }
 
     /**
-     * Re-triggers Android's package installer for an already-downloaded update APK (handy right
-     * after enabling Android's one-time "Allow from this source" toggle).
+     * Validates compatibility (packageId, versionCode, SHA-256 signing certificate) of the
+     * staged update APK in cache and invokes Android's system package installer.
      */
     fun installCachedUpdateApk() {
-        val file = _downloadedUpdateApkFile.value
-        if (file == null || !file.exists()) {
-            postStatus("No cached update APK found — tap Download & Install first.")
+        val apkFile = _downloadedUpdateApkFile.value
+        if (apkFile == null || !apkFile.exists()) {
+            val msg = "No downloaded update APK found in cache. Tap Install Update to fetch it again."
+            _apkInstallError.value = msg
+            postStatus(msg)
             return
         }
-        val res = githubUpdater.launchSystemApkInstaller(getApplication(), file)
-        res.onSuccess { msg ->
-            _apkInstallError.value = null
+        val app = getApplication<Application>()
+        val compat = githubUpdater.checkApkUpdateCompatibility(app, apkFile)
+        if (!compat.isCompatible) {
+            val msg = compat.errorMessage ?: "Downloaded APK cannot update this installed build in place."
+            _apkInstallError.value = msg
             postStatus(msg)
+            return
+        }
+        githubUpdater.launchSystemApkInstaller(app, apkFile).onSuccess { outcome ->
+            when (outcome) {
+                ApkInstallLaunchOutcome.INSTALLER_LAUNCHED -> {
+                    _apkInstallError.value = null
+                    postStatus("Launched ${OverBoltBranding.appDisplayName} installer (${apkFile.name}).")
+                }
+                ApkInstallLaunchOutcome.NEEDS_UNKNOWN_SOURCES_PERMISSION -> {
+                    postStatus("Enable 'Allow from this source' for ${OverBoltBranding.appDisplayName}, then tap Install Downloaded APK.")
+                }
+            }
         }.onFailure { err ->
-            val errMsg = err.message ?: "Unable to launch package installer."
-            _apkInstallError.value = errMsg
-            postStatus("Installer launch failed: $errMsg")
+            val msg = err.message ?: "Could not launch Android package installer."
+            _apkInstallError.value = msg
+            postStatus("Installer launch failed: $msg")
         }
     }
 
     /**
-     * Opens a verified https:// URL (GitHub Release page or browser APK download) using a
-     * zero-permission Android `ACTION_VIEW` intent.
+     * Opens a verified https:// URL (e.g. external resource link) using Android `ACTION_VIEW`.
      */
     fun openExternalUrlInBrowser(url: String, label: String = "link") {
         if (!url.startsWith("https://")) {
@@ -1604,7 +1627,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
             }
             _isBusy.value = false
             res.onSuccess {
-                postStatus("Saved OverBolt OS Illustrated Handbook PDF successfully!")
+                postStatus("Saved ${OverBoltBranding.appDisplayName} Illustrated Handbook PDF successfully!")
             }.onFailure { err ->
                 postStatus("Could not save Handbook PDF: ${err.message}")
             }
@@ -1840,7 +1863,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
     }
 
     // =====================================================================================
-    // OVERBOLT OS v2.0 — POTHOLE IMU, AAC TTS, ESP32 LOANER/BLIZZARD, UNIVERSAL BUNDLE & PDF
+    // POTHOLE IMU, AAC TTS, ESP32 LOANER/BLIZZARD, UNIVERSAL BUNDLE & CERTIFIED EVIDENCE PDF
     // =====================================================================================
 
     fun togglePotholeLogger() {
@@ -1876,11 +1899,87 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
         triggerEsp32Action("/api/blizzard-cycle", "ESP32 2-Cycle Blizzard Scheduler (Now + 19m)")
     }
 
+    fun updateTheaterVideoCutoffSpeedMph(speedMph: Int) {
+        val clamped = speedMph.coerceIn(1, 123)
+        viewModelScope.launch {
+            repository.updateSettings { it.copy(theaterVideoCutoffSpeedMph = clamped) }
+            postStatus("Car screen video disable speed set to $clamped mph (1 to 123 mph range).")
+        }
+    }
+
+    fun buildAndShareSupportBundle(context: Context) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val bundleRes = withContext(Dispatchers.IO) {
+                runCatching {
+                    val cur = settings.value
+                    val live = telemetry.value
+                    val diagDir = File(context.cacheDir, "diagnostics").apply { mkdirs() }
+                    val fileName = "${OverBoltBranding.exportFilePrefix}Support_Bundle.txt"
+                    val bundleFile = File(diagDir, fileName)
+                    val logTail = com.example.overbolt.diagnostics.OverBoltDebugLogger
+                        .readFullLogText()
+                        .lines()
+                        .takeLast(200)
+                        .joinToString("\n")
+                    val report = buildString {
+                        appendLine("==========================================================")
+                        appendLine("${OverBoltBranding.appDisplayName} DIAGNOSTIC SUPPORT BUNDLE")
+                        appendLine("${OverBoltBranding.studioName}")
+                        appendLine("==========================================================")
+                        appendLine("Version: v$currentAppVersionName (code=$currentAppVersionCode)")
+                        appendLine("Build UTC: $currentAppBuildUtc")
+                        appendLine("Branding Mode: ${OverBoltBranding.mode.name}")
+                        appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
+                        appendLine("Active Profile: ${cur.hardwareProfilePreset} / ${cur.obdProtocolProfile} / ${cur.dashCamDriverType}")
+                        appendLine("Car Video Disable Speed: ${cur.theaterVideoCutoffSpeedMph.coerceIn(1, 123)} mph (autoLock=${cur.theaterAutoAudioOnlyWhenDriving})")
+                        appendLine("OBD Connection: ${live.connectionState.name}")
+                        appendLine("Room Counts: trips=${trips.value.size}, charges=${chargeSessions.value.size}, shifts=${shiftAuditLogs.value.size}, custodyDays=${custodyDayRecords.value.size}, batteryLogs=${batteryHealthLogs.value.size}")
+                        appendLine("Preserved Future Data Bytes: ${cur.preservedFutureDataJson.length}")
+                        appendLine("")
+                        appendLine("--- SANITIZED DIAGNOSTIC TAIL (LAST 200 EVENTS) ---")
+                        appendLine(com.example.overbolt.diagnostics.OverBoltDebugLogger.sanitizeSensitiveData(logTail).replace("\\n", "\n"))
+                    }
+                    bundleFile.writeText(report, Charsets.UTF_8)
+                    bundleFile
+                }
+            }
+            _isBusy.value = false
+            bundleRes.onSuccess { file ->
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    if (OverBoltBranding.supportEmail.isNotBlank()) {
+                        putExtra(Intent.EXTRA_EMAIL, arrayOf(OverBoltBranding.supportEmail))
+                    }
+                    putExtra(Intent.EXTRA_SUBJECT, "${OverBoltBranding.appDisplayName} Support Bundle v$currentAppVersionName")
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val chooser = Intent.createChooser(sendIntent, "Send Sanitized Support Bundle").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching {
+                    context.startActivity(chooser)
+                    postStatus("Prepared sanitized Support Bundle (${file.name}).")
+                }.onFailure { err ->
+                    postStatus("Support Bundle saved, but share sheet failed: ${err.message}")
+                }
+            }.onFailure { err ->
+                postStatus("Could not build Support Bundle: ${err.message}")
+            }
+        }
+    }
+
     fun exportMasterBundleV2Uri(destinationUri: Uri) {
         viewModelScope.launch {
             _isBusy.value = true
             val snapshot = repository.getFullBackupSnapshot()
-            val res = universalImportExport.exportMasterBundleV2(destinationUri, snapshot)
+            val res = universalImportExport.exportMasterBundleV2(
+                destinationUri = destinationUri,
+                snapshot = snapshot,
+                preservedFutureDataJson = settings.value.preservedFutureDataJson
+            )
             _isBusy.value = false
             postStatus(res.getOrElse { "Schema v2.0 export failed: ${it.message}" })
         }
@@ -1930,7 +2029,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun commitPendingMasterBundleImport() {
+    fun commitPendingMasterBundleImport(silentPurge: Boolean = false) {
         val bundle = _dryRunImportReport.value?.parsedBundle ?: return
         viewModelScope.launch {
             _isBusy.value = true
@@ -1939,10 +2038,20 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
             if (bundle.shiftAudits.isNotEmpty()) repository.upsertShiftAudits(bundle.shiftAudits)
             if (bundle.custodyDays.isNotEmpty()) repository.upsertCustodyDays(bundle.custodyDays)
             bundle.baseline?.let { repository.saveVehicleBaseline(it) }
+            repository.updateSettings { s ->
+                s.copy(
+                    preservedFutureDataJson = if (silentPurge) "" else bundle.preservedFutureDataJson.orEmpty()
+                )
+            }
             _dryRunImportReport.value = null
             _isBusy.value = false
+            val preservedMsg = when {
+                silentPurge && !bundle.preservedFutureDataJson.isNullOrBlank() -> " (Silent Purge stripped unknown future fields.)"
+                !bundle.preservedFutureDataJson.isNullOrBlank() -> " (Preserved future schema fields.)"
+                else -> ""
+            }
             postStatus(
-                "Committed Master Bundle into Room SQLite (${bundle.trips.size} trips, ${bundle.chargeSessions.size} charges, ${bundle.shiftAudits.size} shifts, ${bundle.custodyDays.size} custody days)."
+                "Committed Master Bundle into Room SQLite (${bundle.trips.size} trips, ${bundle.chargeSessions.size} charges, ${bundle.shiftAudits.size} shifts, ${bundle.custodyDays.size} custody days).$preservedMsg"
             )
         }
     }
@@ -2040,7 +2149,7 @@ class OverBoltViewModel(application: Application) : AndroidViewModel(application
             autoTripCoordinator.resolveCurrentCoordinates()
         }
         if (coords == null || !AutoTripAndGeofenceCoordinator.isValidCoordinate(coords.first, coords.second)) {
-            postStatus("Grant Location permission (or enter valid non-zero Lat/Lng) so OverBolt can pin this geofence anchor.")
+            postStatus("Grant Location permission (or enter valid non-zero Lat/Lng) so ${OverBoltBranding.appDisplayName} can pin this geofence anchor.")
             return
         }
         viewModelScope.launch {

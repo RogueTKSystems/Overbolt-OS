@@ -3,6 +3,7 @@ package com.example.overbolt.sentry
 import android.content.Context
 import androidx.camera.view.PreviewView
 import androidx.lifecycle.LifecycleOwner
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.dashcam.IiweyDashCamClient
 import com.example.overbolt.data.local.*
 import com.example.overbolt.data.prefs.OverBoltSettings
@@ -25,27 +26,19 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS — UNIFIED SENTRY, HIGH-BANDWIDTH DATA, PASSENGER CARE & TRAFFIC STOP ENGINE
+ * OVERBOLT OS - UNIFIED SENTRY, HIGH-BANDWIDTH DATA, PASSENGER CARE & TRAFFIC STOP ENGINE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Why did we put all four security & cabin modes into this Coordinator class instead of
- * stuffing 800 more lines into `OverBoltViewModel`?
- *   Keeping `OverBoltViewModel` focused on UI state while delegating camera pipelines,
- *   bandwidth gating, sensor alarms, Guest DJ audio, and Traffic Stop broadcasts here keeps
- *   the architecture modular, testable, and easy to fork!
+ * [L3 Basic] Coordinates vehicle security cameras, passenger audio sharing, data-usage rules,
+ * and Traffic Stop recording from one central controller.
  *
- * What this coordinator orchestrates together:
- *   1. Global High-Bandwidth Data Mode (`bandwidthController`) -> Decides Wi-Fi vs Unlimited SIM.
- *   2. Adaptive Sentry Mode (`sensorMonitor` + `cameraEngine` + `alertDispatcher`) -> Combines
- *      motion, accelerometer shock, GPS tow drift, OBD2 >1 mph speed, Family Pass / Trusted BLE
- *      false-positive shielding, and ESP32-S3 zero-power key-fob lockout.
- *   3. Passenger Care & Guest Audio (`careAudioController`) -> Manages the full-screen climate/pet/
- *      passenger dash overlay plus either Spare-Phone QR Guest DJ or Guided Bluetooth handoff.
- *   4. Police Traffic Stop Mode (`socialDispatcher` + `cameraEngine` + Biometric unlock guard) ->
- *      Locks the dashboard placard, shows the public QR livestream link, posts to enabled social
- *      APIs in parallel, uploads pre-stop + continuous evidence clips, and supports a benign
- *      Practice Test Mode drill so you can verify everything safely before ever needing it.
+ * [L2 Intermediate] Orchestrates `SentryBandwidthController` (Wi-Fi vs Unlimited SIM),
+ * `SentrySensorAndGuardMonitor` (shock/GPS drift/OBD speed + Family Pass/BLE allowlist),
+ * `PassengerCareAudioController`, and `SocialBroadcastDispatcher` with biometric unlock protection.
+ *
+ * [L1 Advanced] Separates reactive `StateFlow` orchestration cleanly from `OverBoltViewModel`,
+ * manages parallel coroutine CameraX/RTMPS/social dispatch pipelines, and enforces Practice Test
+ * Drill suppression before emitting external notifications or ESP32 key-fob lockout commands.
  */
 class OverBoltSecurityCoordinator(
     private val context: Context,
@@ -77,7 +70,7 @@ class OverBoltSecurityCoordinator(
             if (settingsProvider().sentryArmed) {
                 triggerTheftEmergency(
                     trigger = SentryTriggerType.GPS_DRIFT_TOW,
-                    detail = "Parked GPS geofence drift (${String.format(Locale.US, "%.0f", driftM)}m — possible tow!)",
+                    detail = "Parked GPS geofence drift (${String.format(Locale.US, "%.0f", driftM)}m - possible tow!)",
                     overrideLat = lat,
                     overrideLon = lon
                 )
@@ -198,8 +191,8 @@ class OverBoltSecurityCoordinator(
             repository.updateSettings { it.copy(highBandwidthModeEnabled = enabled) }
             _networkSnapshot.value = bandwidthController.inspectNetwork()
             onStatusBanner(
-                if (enabled) "High-Bandwidth Unlimited SIM Mode ON — Live View/Listen & instant cellular sync unlocked."
-                else "Wi-Fi-First Conservative Mode ON — routine media waits for Wi-Fi; emergencies still go through."
+                if (enabled) "High-Bandwidth Unlimited SIM Mode ON - Live View/Listen & instant cellular sync unlocked."
+                else "Wi-Fi-First Conservative Mode ON - routine media waits for Wi-Fi; emergencies still go through."
             )
         }
     }
@@ -303,14 +296,14 @@ class OverBoltSecurityCoordinator(
         val untilMs = System.currentTimeMillis() + (minutes.coerceIn(1, 120) * 60_000L)
         scope.launch {
             repository.updateSettings { it.copy(familyPassUntilMs = untilMs) }
-            onStatusBanner("Family Pass active for $minutes min — motion alerts paused while theft movement remains armed.")
+            onStatusBanner("Family Pass active for $minutes min - motion alerts paused while theft movement remains armed.")
         }
     }
 
     fun clearFamilyPass() {
         scope.launch {
             repository.updateSettings { it.copy(familyPassUntilMs = 0L) }
-            onStatusBanner("Family Pass ended — full Sentry motion detection resumed.")
+            onStatusBanner("Family Pass ended - full Sentry motion detection resumed.")
         }
     }
 
@@ -357,7 +350,7 @@ class OverBoltSecurityCoordinator(
         cameraEngine.captureSnapshot(trigger.name) { photoFile ->
             scope.launch {
                 val decision = bandwidthController.evaluate(transferClass, s)
-                val caption = "OverBolt Sentry [${trigger.name}] • Bolt 12V: ${String.format(Locale.US, "%.2f", t.aux12vVolts)}V • ${decision.recommendedBitrateLabel}"
+                val caption = "${OverBoltBranding.appDisplayName} Sentry [${trigger.name}] • Bolt 12V: ${String.format(Locale.US, "%.2f", t.aux12vVolts)}V • ${decision.recommendedBitrateLabel}"
                 var status = SentryDeliveryStatus.QUEUED_WIFI
                 var bytes = 0L
                 var targetLabel = "Wi-Fi Outbox"
@@ -429,7 +422,7 @@ class OverBoltSecurityCoordinator(
             val mapsPin = if (lat != 0.0 || lon != 0.0) {
                 String.format(Locale.US, "\nLocation: https://maps.google.com/?q=%.5f,%.5f", lat, lon)
             } else ""
-            val msg = "🚨 OVERBOLT THEFT / MOVEMENT ALERT!\n$detail\nKey Fob Hard-Lockout: ENGAGED (0V)$mapsPin\nRecording 10s video clip over cellular..."
+            val msg = "🚨 ${OverBoltBranding.appDisplayName.uppercase(Locale.US)} THEFT / MOVEMENT ALERT!\n$detail\nKey Fob Hard-Lockout: ENGAGED (0V)$mapsPin\nRecording 10s video clip over cellular..."
             val decision = bandwidthController.evaluate(OverBoltTransferClass.THEFT_EMERGENCY_CLIP, s)
             val res = alertDispatcher.dispatchTextAlert(s, msg)
             if (decision.countsAgainstCellularCap && res.bytesTransferred > 0L) {
@@ -459,7 +452,7 @@ class OverBoltSecurityCoordinator(
     private fun uploadSentryTheftVideoClip(file: File) {
         scope.launch {
             val s = settingsProvider()
-            val caption = "🚨 OverBolt Sentry 10s Theft Movement Video Clip (${file.name})"
+            val caption = "🚨 ${OverBoltBranding.appDisplayName} Sentry 10s Theft Movement Video Clip (${file.name})"
             val res = alertDispatcher.dispatchMediaAlert(s, caption, file, isVideo = true)
             if (res.bytesTransferred > 0L) {
                 addCellularBytesUsed(res.bytesTransferred)
@@ -498,7 +491,7 @@ class OverBoltSecurityCoordinator(
             val s = settingsProvider()
             val res = alertDispatcher.dispatchTextAlert(
                 s,
-                "[OverBolt OS] Sentry Mode alert test OK • Network: ${bandwidthController.inspectNetwork().transportLabel}"
+                "[${OverBoltBranding.appDisplayName}] Sentry Mode alert test OK • Network: ${bandwidthController.inspectNetwork().transportLabel}"
             )
             onStatusBanner(res.message)
         }
@@ -510,7 +503,7 @@ class OverBoltSecurityCoordinator(
             val net = bandwidthController.inspectNetwork()
             val pending = repository.getPendingOutboxSentryEvents()
             if (pending.isEmpty()) {
-                onStatusBanner("Wi-Fi Outbox is empty — all Sentry events are synced!")
+                onStatusBanner("Wi-Fi Outbox is empty - all Sentry events are synced!")
                 return@launch
             }
             var sent = 0
@@ -598,7 +591,7 @@ class OverBoltSecurityCoordinator(
         }
         if (s.careAudioMode == "SPARE_PHONE_GUEST") {
             careAudioController.setStage(PassengerCareStage.WELCOME_PROMPT)
-            onStatusBanner("Spare-Phone Guest Mode turned OFF — zero Bluetooth connections for guests to remove!")
+            onStatusBanner("Spare-Phone Guest Mode turned OFF - zero Bluetooth connections for guests to remove!")
         } else {
             careAudioController.setStage(PassengerCareStage.DRIVER_RETURN_DISCONNECT)
             onStatusBanner("Showing quick Bluetooth disconnect guide for passenger.")
@@ -676,7 +669,7 @@ class OverBoltSecurityCoordinator(
             var preUploaded = 0
             for (f in preStopFiles) {
                 if (!isTestMode || s.trafficStopTestSendLiveAlerts) {
-                    val caption = if (isTestMode) "[OverBolt OS Test] Pre-stop buffer test clip (${f.name})"
+                    val caption = if (isTestMode) "[${OverBoltBranding.appDisplayName} Test] Pre-stop buffer test clip (${f.name})"
                     else "PRE-STOP 5-MIN BUFFER ARCHIVE (${f.name})"
                     val r = alertDispatcher.dispatchMediaAlert(s, caption, f, isVideo = true)
                     if (r.ok) preUploaded++
@@ -697,8 +690,8 @@ class OverBoltSecurityCoordinator(
 
             updateActiveTrafficStopSessionInDb()
             onStatusBanner(
-                if (isTestMode) "TEST DRILL ACTIVE — Benign drill alerts & dashboard verification running."
-                else "TRAFFIC STOP MODE ACTIVE — Live streaming, recording & cross-posting!"
+                if (isTestMode) "TEST DRILL ACTIVE - Benign drill alerts & dashboard verification running."
+                else "TRAFFIC STOP MODE ACTIVE - Live streaming, recording & cross-posting!"
             )
         }
     }
@@ -725,9 +718,9 @@ class OverBoltSecurityCoordinator(
             }
             if (!wasTest || s.trafficStopTestSendLiveAlerts) {
                 val endText = if (wasTest) {
-                    "[OverBolt OS Test] Practice drill ended cleanly after ${_trafficStopElapsedSeconds.value}s."
+                    "[${OverBoltBranding.appDisplayName} Test] Practice drill ended cleanly after ${_trafficStopElapsedSeconds.value}s."
                 } else {
-                    "OverBolt OS: Traffic Stop Mode stopped by verified Primary Phone after ${_trafficStopElapsedSeconds.value}s (${_trafficStopSegmentsUploaded.value} cloud segments archived)."
+                    "${OverBoltBranding.appDisplayName}: Traffic Stop Mode stopped by verified Primary Phone after ${_trafficStopElapsedSeconds.value}s (${_trafficStopSegmentsUploaded.value} cloud segments archived)."
                 }
                 alertDispatcher.dispatchTextAlert(s, endText)
             }
@@ -749,7 +742,7 @@ class OverBoltSecurityCoordinator(
             val isTest = s.trafficStopIsTestMode
             val segNum = _trafficStopSegmentsUploaded.value + 1
             if (!isTest || s.trafficStopTestSendLiveAlerts) {
-                val caption = if (isTest) "[OverBolt OS Test] Rolling 15s drill segment #$segNum"
+                val caption = if (isTest) "[${OverBoltBranding.appDisplayName} Test] Rolling 15s drill segment #$segNum"
                 else "🔴 TRAFFIC STOP LIVE SEGMENT #$segNum (Video + Audio)"
                 val res = alertDispatcher.dispatchMediaAlert(s, caption, file, isVideo = true)
                 if (res.bytesTransferred > 0L) addCellularBytesUsed(res.bytesTransferred)

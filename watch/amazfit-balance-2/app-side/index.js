@@ -1,10 +1,10 @@
 /**
  * =========================================================================================
- * OVERBOLT WRIST — ZEPP OS APP-SIDE SERVICE (RUNS INSIDE ZEPP APP ON ONEPLUS 13)
+ * OVERBOLT WRIST - ZEPP OS APP-SIDE SERVICE (RUNS INSIDE ZEPP APP ON ONEPLUS 13)
  * =========================================================================================
  *
  * Bridges BLE requests from the Amazfit Balance 2 watch directly to the OverBolt OS Android
- * loopback bridge (`http://127.0.0.1:8765`) running on the same phone — zero cloud servers,
+ * loopback bridge (`http://127.0.0.1:8765`) running on the same phone - zero cloud servers,
  * zero external tracking, settingsStorage offline caching, and optional direct ESP32-S3 fallback.
  */
 import { BaseSideService } from '@zeppos/zml/base-side'
@@ -268,7 +268,7 @@ AppSideService(
               ok: true,
               synced: false,
               queuedCount: queue.length,
-              message: 'Phone bridge sleeping — shift audit queued safely for auto-sync'
+              message: 'Phone bridge sleeping - shift audit queued safely for auto-sync'
             })
           }
           return

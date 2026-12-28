@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.ui.OverBoltViewModel
 import com.example.overbolt.ui.components.CockpitCard
 import com.example.overbolt.ui.components.TelemetryStatTile
@@ -25,6 +26,15 @@ import java.util.Locale
  * =========================================================================================
  * TAB 5: IIWEY N5 4-CHANNEL DASH CAM STUDIO & LILYGO ESP32-S3 SENTRY BRIDGE
  * =========================================================================================
+ *
+ * [L3 Basic] Syncs dash cam video files over local Wi-Fi, bookmarks collision/hard-braking events,
+ * and triggers remote ESP32-S3 camera wake, snapshot, and climate pre-heat actions.
+ *
+ * [L2 Intermediate] Uses pluggable HTTP/RTSP dash cam adapters (`NOVATEK_IIWEY_VIOFO`, BlackVue,
+ * generic HTTP, or phone cameras) alongside 12V parking-guard status tiles.
+ *
+ * [L1 Advanced] Reads `DashCamClipEntity` Room records stamped with OBD speed, hydraulic brake kPa,
+ * and peak deceleration while communicating with the hardened LILYGO H802 bridge.
  */
 @Composable
 fun DashCamStudioScreen(
@@ -198,7 +208,11 @@ fun DashCamStudioScreen(
                 }
 
                 Text(
-                    text = "Repo includes ready-to-flash firmware/OverBolt_ESP32S3_SentryBridge.ino & watch/amazfit-balance-2/ Zepp OS 4.x wrist app!",
+                    text = if (OverBoltBranding.isUnbranded) {
+                        "Includes ready-to-flash ESP32-S3 bridge firmware & Zepp OS 4.x wrist companion."
+                    } else {
+                        "Repo includes ready-to-flash firmware/OverBolt_ESP32S3_SentryBridge.ino & watch/amazfit-balance-2/ Zepp OS 4.x wrist app!"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = CockpitTextDim
                 )

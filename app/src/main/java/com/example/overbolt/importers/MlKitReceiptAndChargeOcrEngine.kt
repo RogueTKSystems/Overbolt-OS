@@ -10,19 +10,18 @@ import kotlin.coroutines.resume
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ON-DEVICE ML KIT OCR ENGINE (ZERO CLOUD, ZERO STORAGE PERMISSIONS)
+ * OVERBOLT OS - ON-DEVICE ML KIT OCR ENGINE (ZERO CLOUD, ZERO STORAGE PERMISSIONS)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * When you select screenshots from your phone gallery using the zero-permission Android
- * Photo Picker (`PickMultipleVisualMedia`), ML Kit Text Recognition v2 reads the text
- * right on your OnePlus 13's Snapdragon 8 Elite chip — 100% offline!
+ * [L3 Basic] Reads text from charging and gig-delivery screenshots offline on your phone so
+ * you do not have to type kWh or trip miles by hand.
  *
- * It automatically recognizes 4 app screenshot types:
- *   1. ChargePoint  -> Extracts kWh added & $0.00 Free Work charging credit
- *   2. NeoCharge    -> Extracts Home Level 2 kWh & dollar cost
- *   3. Instacart    -> Extracts gig batch miles & creates/matches an IRS Business Trip
- *   4. DoorDash / Amazon Flex -> Extracts delivery miles for IRS Schedule C deductions
+ * [L2 Intermediate] Runs Google ML Kit Text Recognition v2 against images chosen via the
+ * zero-permission Android Photo Picker and parses ChargePoint, NeoCharge, Instacart, DoorDash,
+ * and Amazon Flex amounts behind the swappable `ReceiptOcrProvider` interface.
+ *
+ * [L1 Advanced] Bridges ML Kit's Task callback API into Kotlin `suspendCancellableCoroutine`
+ * while preserving `ManualFallbackReceiptOcrProvider` as a clean zero-GMS seam for FOSS forks.
  */
 /**
  * Clean abstraction seam for receipt/screenshot OCR so pure-FOSS F-Droid forks can swap out

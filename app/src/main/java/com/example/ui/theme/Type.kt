@@ -10,15 +10,14 @@ import com.example.R
 
 /**
  * =========================================================================================
- * OVERBOLT OS — AUTOMOTIVE TYPOGRAPHY SYSTEM
+ * OVERBOLT OS - AUTOMOTIVE TYPOGRAPHY SYSTEM
  * =========================================================================================
  *
- * BEGINNER NOTE:
- * We bundled three local Google Fonts inside `app/src/main/res/font/`:
- *  1. Space Grotesk   -> Bold, geometric automotive headlines and section headers
- *  2. Plus Jakarta Sans -> Clean, ultra-legible body copy and button labels
- *  3. JetBrains Mono  -> Fixed-width numeric telemetry (kW, mi/kWh, Volts, $, PID hex)
- *                        so rapidly changing numbers never jitter left and right!
+ * [L3 Basic] Defines the bundled local fonts and text hierarchy used across gauges and cards.
+ * [L2 Intermediate] Binds Space Grotesk, Plus Jakarta Sans, and JetBrains Mono TTF font
+ * resources into Material 3 `Typography` slots (`displayLarge`..`labelSmall`).
+ * [L1 Advanced] Locks monospace tabular metrics onto numeric display styles so fast-updating
+ * 1 Hz power, voltage, and currency readouts never shift layout horizontally.
  */
 
 val SpaceGroteskFontFamily = FontFamily(

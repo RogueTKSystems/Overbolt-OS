@@ -9,10 +9,19 @@ import kotlin.math.roundToInt
 
 /**
  * =========================================================================================
- * OVERBOLT OS — FIFO BATTERY ENERGY COST POOL & IRS TAX ARBITRAGE ENGINE
+ * OVERBOLT OS - FIFO BATTERY ENERGY COST POOL & IRS TAX ARBITRAGE ENGINE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
+ * [L3 Basic] Calculates how much a trip truly cost in electricity compared to gas cars, even
+ * when some charges were free at work and others were paid at home.
+ *
+ * [L2 Intermediate] Tracks stored kWh and dollars inside the 65 kWh pack as a FIFO weighted
+ * energy pool (`mixChargeSessionIntoBatteryPool`), slices Time-of-Use (TOU) charges into 20
+ * intervals, and compares electric cost against 50 MPG Prius and 28 MPG gas baselines plus IRS deductions.
+ *
+ * [L1 Advanced] Maintains pure-JVM financial math across variable utility TOU schedules
+ * (`Calendar` API 24+ compatible), blended `$ / kWh` marginal consumption, free-electron share
+ * percentages, and Schedule C net EV tax arbitrage calculations.
  * Most EV apps multiply your kWh used by one fixed home rate like $0.16/kWh.
  * That misses your biggest financial superpower:
  *   1. You charge for FREE ($0.00/kWh) on ChargePoint at your W-2 workplace.

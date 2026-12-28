@@ -1,6 +1,6 @@
 /**
  * =========================================================================================
- * OVERBOLT WRIST — ZEPP APP COMPANION SETTINGS PAGE
+ * OVERBOLT WRIST - ZEPP APP COMPANION SETTINGS PAGE
  * =========================================================================================
  *
  * Appears inside the Zepp mobile app under OverBolt Wrist -> Settings so you can configure:
@@ -34,7 +34,7 @@ AppSettingsPage({
           paragraph: true,
           bold: true,
           style: { fontSize: '18px', color: '#00E5FF', marginBottom: '6px' }
-        }, 'OverBolt OS — Amazfit Balance 2 Setup'),
+        }, 'OverBolt OS - Amazfit Balance 2 Setup'),
 
         Text({
           paragraph: true,

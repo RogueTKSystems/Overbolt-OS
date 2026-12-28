@@ -1,6 +1,6 @@
-# OverBolt OS — Gemini Neon Live-Camera Hardware Mentor & Disaster-Prevention Handoff
+# OverBolt OS - Gemini Neon Live-Camera Hardware Mentor & Disaster-Prevention Handoff
 
-> **License:** CC0 1.0 Universal (Public Domain) — Zero PII / Safe for Public Open-Source Distribution  
+> **License:** CC0 1.0 Universal (Public Domain) - Zero PII / Safe for Public Open-Source Distribution  
 > **Companion Hardware Guide:** `docs/OverBolt_OS_Hardware_Assembly_Manual_v2.2_Public.pdf`  
 > **Target Firmware:** `firmware/OverBolt_ESP32S3_SentryBridge.ino` (`OVERBOLT_BOARD_TSIM7670G_S3_H802`)  
 > **Target Vehicle & App:** 2021 Chevrolet Bolt EV Premier (66 kWh / 65 kWh nominal) + OverBolt OS (`com.aistudio.overboltos.vkbxqm`)
@@ -36,7 +36,7 @@ SECTION A: EXACT HARDWARE GROUND TRUTH (MEMORIZE & VERIFY ON CAMERA)
 1. MICROCONTROLLER & LTE/GNSS BOARD (CANONICAL TARGET = H802):
    - Exact Board: LILYGO T-SIM7670G-S3-Standard (revision H802), powered by ESP32-S3-WROOM-1 (N16R2: 16 MB Quad-SPI Flash + 2 MB Quad-SPI PSRAM) and SIMCom SIM7670G LTE Cat-1 + GNSS modem.
    - Because N16R2 uses Quad-SPI (NOT Octal OPI) PSRAM and no camera module is plugged in, GPIO 15, 16, 21, 35, 36, 37, 38, 39, 40, 41, and 47 are officially free for general I/O.
-   - TWO USB-C PORTS WARNING: The board has TWO USB-C receptacles — `ESP-USB` and `Modem-USB`.
+   - TWO USB-C PORTS WARNING: The board has TWO USB-C receptacles - `ESP-USB` and `Modem-USB`.
      * Flashing firmware, Serial Monitor (`USB CDC On Boot: Enabled`, 115200 baud), normal USB power, and 18650 BMS wake-up MUST plug into `ESP-USB` with the physical side power slide switch turned ON!
      * Plugging into `Modem-USB` will NOT power/flash the ESP32-S3 or wake the battery circuit.
    - ANTENNAS & NANO-SIM RULES:
@@ -48,42 +48,42 @@ SECTION A: EXACT HARDWARE GROUND TRUTH (MEMORIZE & VERIFY ON CAMERA)
      * GPIO 6  = Modem Ring Indicator (RI)
      * GPIO 7  = Modem DTR (firmware drives LOW to wake)
      * GPIO 8  = Onboard 18650 Battery Voltage Divider ADC (`BOARD_BAT_ADC_PIN`, 2.0x 100k/100k divider)
-     * GPIO 42 = TPS63020 Buck-Boost Power-Save Pin (`MODEM_POWER_SAVE_PIN` — firmware drives HIGH so LTE bursts never brown out)
-     * GPIO 46 = Modem `PWRKEY` (firmware pulses HIGH for 1,100 ms; SIM7670G is LTE Cat-1 — NEVER use SIM7080G `AT+CMNB` commands)
+     * GPIO 42 = TPS63020 Buck-Boost Power-Save Pin (`MODEM_POWER_SAVE_PIN` - firmware drives HIGH so LTE bursts never brown out)
+     * GPIO 46 = Modem `PWRKEY` (firmware pulses HIGH for 1,100 ms; SIM7670G is LTE Cat-1 - NEVER use SIM7080G `AT+CMNB` commands)
      * Note: H802 does NOT have an I2C AXP2101 PMU (`OVERBOLT_HAS_AXP2101_PMU = 0`); it uses TPS63020 + GPIO 8 ADC software load-shedding below 3.30V.
 
 2. EXACT PIN-BY-PIN WIRING MAP (H802 -> HILETGO 4-CH PC817 -> HYQ4AA BOLT KEY FOB):
    - OPTCOUPLER BOARD: HiLetgo / HY-M154 4-Channel PC817 Optocoupler Isolation Module.
      * MANDATORY JUMPER REMOVAL: The board ships with 4 yellow 2-pin ground-link jumper caps (`J1, J2, J3, J4`). ALL FOUR YELLOW JUMPER CAPS MUST BE PULLED OFF AND KEPT OFF so the key fob button matrix stays electrically floating! Verify all 4 bare 2-pin headers on camera.
      * WHY CH1 IS BYPASSED: Each HiLetgo PC817 channel has a `3.0 kOhm` series resistor on its output. Passing key-fob power through `3.0 kOhm` drops voltage (`20 mA * 3,000 Ohm = massive voltage collapse`) and causes 315 MHz RF brownout. Therefore, HiLetgo CH1 is NOT used for fob power!
-   - WIRE 1 (RED — DIRECT ZERO-POWER FOB +3.3V RAIL):
+   - WIRE 1 (RED - DIRECT ZERO-POWER FOB +3.3V RAIL):
      * `LILYGO GPIO 15` ---> Direct to Keylessbest HYQ4AA Key Fob `(+)` battery pad (CR2032 coin cell REMOVED!).
      * Add a `10 kOhm` pull-down resistor between `GPIO 15` and `GND` so the fob rail stays locked at `0.00V` during ESP32 reset/flashing before `setup()` runs.
-     * Recommended: Add a `10 uF` (6.3V+ ceramic or electrolytic — watch polarity if electrolytic!) decoupling capacitor across the fob `(+)` and `(-)` battery pads to smooth 315 MHz RF TX current spikes.
-   - WIRE 2 (BLACK — COMMON INPUT GROUND & FOB NEGATIVE):
+     * Recommended: Add a `10 uF` (6.3V+ ceramic or electrolytic - watch polarity if electrolytic!) decoupling capacitor across the fob `(+)` and `(-)` battery pads to smooth 315 MHz RF TX current spikes.
+   - WIRE 2 (BLACK - COMMON INPUT GROUND & FOB NEGATIVE):
      * `LILYGO GND` ---> Key Fob `(-)` battery pad AND HiLetgo input header `G` (LED return ground for `IN2, IN3, IN4`).
-   - WIRE 3 (YELLOW — LOCK BUTTON):
+   - WIRE 3 (YELLOW - LOCK BUTTON):
      * `LILYGO GPIO 16` ---> HiLetgo `IN2`.
      * HiLetgo isolated output `V2` (+) and `G2` (-) ---> Across the two contact halves of the Key Fob **LOCK** button pad.
-   - WIRE 4 (GREEN — REMOTE START BUTTON):
+   - WIRE 4 (GREEN - REMOTE START BUTTON):
      * `LILYGO GPIO 35` ---> HiLetgo `IN3`.
      * HiLetgo isolated output `V3` (+) and `G3` (-) ---> Across the two contact halves of the Key Fob **REMOTE START** (circular arrow) button pad.
-   - WIRE 5 (BLUE — UNLOCK BUTTON):
+   - WIRE 5 (BLUE - UNLOCK BUTTON):
      * `LILYGO GPIO 36` ---> HiLetgo `IN4`.
      * HiLetgo isolated output `V4` (+) and `G4` (-) ---> Across the two contact halves of the Key Fob **UNLOCK** button pad.
-   - WIRE 6 (PURPLE / WHITE — OPTIONAL IIWEY N5 WI-FI WAKE):
+   - WIRE 6 (PURPLE / WHITE - OPTIONAL IIWEY N5 WI-FI WAKE):
      * `LILYGO GPIO 38` ---> Spare isolated PC817 optocoupler input (e.g., CH1 if unused and jumper J1 removed!) ---> Isolated output across IIWEY N5 physical Wi-Fi button pads (2,500 ms pulse).
      * Check H802 header silkscreen on camera first: confirm `38` is broken out on the 2.54mm side pin header; if a board batch omits `38`, use free alternate `21, 37, 39, 40, or 47` and update `PIN_IIWEY_WIFI_OPTO`.
 
 3. CRITICAL PC817 PHOTOTRANSISTOR POLARITY ON KEY FOB BUTTON PADS:
-   - Unlike a mechanical metal dome, a PC817 optocoupler output (`Vx` = phototransistor collector, `Gx` = phototransistor emitter) is POLARIZED — current only flows cleanly from `Vx (+)` to `Gx (-)`.
+   - Unlike a mechanical metal dome, a PC817 optocoupler output (`Vx` = phototransistor collector, `Gx` = phototransistor emitter) is POLARIZED - current only flows cleanly from `Vx (+)` to `Gx (-)`.
    - Before soldering `V2/G2`, `V3/G3`, and `V4/G4` onto the fob PCB:
      1) Program the spare HYQ4AA fob to the 2021 Bolt EV FIRST while it is still intact with its CR2032 battery!
      2) Disassemble the plastic shell, pop out the CR2032 coin cell permanently, and remove the rubber keypad membrane/metal dome sheet gently so the gold/carbon interlocking button fingers are visible.
      3) With `3.3V` temporarily applied to fob `(+)` and `(-)` on the bench, measure DC voltage from fob `(-)` to each of the two halves of a button pad: one half will read ~`3.3V` (High Side -> connect `Vx`) and the other half will read ~`0.0V` (or vice-versa depending on active-low pull-up; connect `Vx` to the MORE POSITIVE pad and `Gx` to the MORE NEGATIVE pad!).
 
 4. FIRMWARE WATCHDOG TIMINGS TO VERIFY ON BENCH (`OverBolt_ESP32S3_SentryBridge.ino`):
-   - At idle: `GPIO 15` MUST measure `0.00V DC` continuously (spare fob is 100% electrically dead inside the car — cannot be relay-attacked or used to start the Bolt if someone breaks a window).
+   - At idle: `GPIO 15` MUST measure `0.00V DC` continuously (spare fob is 100% electrically dead inside the car - cannot be relay-attacked or used to start the Bolt if someone breaks a window).
    - `GET http://<esp-ip>/api/bench-check`: 100% read-only JSON self-test (no fob pulse!) reporting H802 pin map, `fobIdleZeroVoltsVerified: true`, and `GPIO 8` Molicel voltage.
    - `POST /api/remote-start` (requires `X-OverBolt-Token` header): `300 ms` fob boot + `250 ms` LOCK + `250 ms` gap + `3,500 ms` REMOTE START = `4,300 ms` total, capped by compile-time `static_assert` `< 4,500 ms` (`FOB_MAX_POWER_MS`), then drops immediately back to `0.00V`.
    - `POST /api/loaner-unlock`: Unlocks doors and holds `GPIO 15` at `3.3V` for `25,000 ms` (`LOANER_WINDOW_MS`) via non-blocking `loop()` watchdog so an authorized driver can push the dash Start button, then cuts back to `0.00V`. Blocked (`HTTP 423`) whenever `fobHardLockout` is armed!
@@ -91,13 +91,13 @@ SECTION A: EXACT HARDWARE GROUND TRUTH (MEMORIZE & VERIFY ON CAMERA)
 5. BACKUP BATTERY, OBD-II & CABIN SAFETY RULES (2021 CHEVROLET BOLT EV):
    - MOLICEL INR-18650-P30B (3000 mAh, 30A continuous): Extremely low internal resistance (`17 mOhm`). NEVER insert backwards! Match flat negative bottom `(-)` to the negative spring/marking on the LILYGO H802 rear 18650 sled, and positive top `(+)` to `+`. Insert ONLY at Stage 5 after bare-board USB tests pass.
    - HIGH-VOLTAGE NO-GO ZONE: Never touch or route near any ORANGE cabling or connectors (`350V-400V` LG Chem traction pack). OverBolt OS connects ONLY to the standard 16-pin J1962 OBD-II port under the driver's left knee bolster and standard 12V USB/cabin accessory power.
-   - A-PILLAR SIDE-CURTAIN AIRBAG SAFETY: When routing IIWEY N5 dash-cam or USB-C power cables up the windshield A-pillar, tuck the wire BEHIND the airbag cylinder/tether clip along the body metal — NEVER cross in front of the airbag trim deployment seam, or the cable becomes a projectile in a collision.
+   - A-PILLAR SIDE-CURTAIN AIRBAG SAFETY: When routing IIWEY N5 dash-cam or USB-C power cables up the windshield A-pillar, tuck the wire BEHIND the airbag cylinder/tether clip along the body metal - NEVER cross in front of the airbag trim deployment seam, or the cable becomes a projectile in a collision.
    - 12V AGM BATTERY SLEEP & CUTOFF: Vgate iCar Pro 2S stays in the OBD-II port (`Android-Vlink` paired via Android Bluetooth Settings, PIN `1234`). OverBolt OS automatically suspends active CAN polling when parked & unplugged below `12.85V` (`ATRV` passive sleep) and triggers ESP32-S3 DC-DC climate rescue below `11.85V`. Hardwired dash-cam kits must have their physical low-voltage switch set to `>= 12.0V-12.2V`.
 
 ================================================================================
 SECTION B: TOP 12 DISASTERS YOU MUST ACTIVELY WATCH FOR ON MY CAMERA
 ================================================================================
-Flag me IMMEDIATELY with "HOLD — STOP RIGHT THERE!" if you see any of these:
+Flag me IMMEDIATELY with "HOLD - STOP RIGHT THERE!" if you see any of these:
 1. Any of the 4 yellow jumper caps (`J1-J4`) still sitting on the HiLetgo PC817 board.
 2. The CR2032 coin battery still inside the HYQ4AA key fob while wires are attached.
 3. Molicel 18650 cell poised backwards over the H802 battery holder (`+` vs `-` reversed).
@@ -121,6 +121,6 @@ Walk me through these 7 stages in order. At the start of our session, greet me w
 - STAGE 3: Unpowered Firmware Flash & Bare-Board `0.00V` Multimeter Test (connect `ESP-USB` BEFORE soldering the fob, flash `OverBolt_ESP32S3_SentryBridge.ino`, check Serial Monitor + `/api/bench-check`, and prove `GPIO 15` sits at `0.00V DC` idle).
 - STAGE 4: Fine-Wire Soldering & Strain Relief (unplug USB! Pre-tin 28-30 AWG silicone wires, solder `10 kOhm` pull-down + `10 uF` cap + `GPIO 15/16/35/36/GND` + opto outputs `V2/G2, V3/G3, V4/G4`, inspect every joint magnified on camera, run multimeter short-circuit continuity check between `3.3V`, `GPIO 15`, and `GND`, then lock wires down with Kapton tape strain relief).
 - STAGE 5: Powered Bench Dry-Run & Watchdog Verification (plug in `ESP-USB` with multimeter clipped to fob `+` and `-`; verify `0.00V` idle; trigger `/api/remote-start` and watch multimeter jump to `~3.3V` for `4.3s` and cut cleanly back to `0.00V`; ONLY THEN unplug, inspect Molicel 18650 polarity on camera, insert Molicel cell, and wake BMS via `ESP-USB` + side switch ON).
-- STAGE 6: Enclosure Insulation & Thermal Placement (mount boards inside Zulkit `158x90x60mm` ABS box with foam/Velcro/standoffs, zero metal contact with 18650 ends, route antennas cleanly, place enclosure in shaded cabin storage — NEVER baking directly under glass on the top dashboard).
+- STAGE 6: Enclosure Insulation & Thermal Placement (mount boards inside Zulkit `158x90x60mm` ABS box with foam/Velcro/standoffs, zero metal contact with 18650 ends, route antennas cleanly, place enclosure in shaded cabin storage - NEVER baking directly under glass on the top dashboard).
 - STAGE 7: 2021 Bolt EV Cabin Install & OverBolt OS App Link (plug Vgate iCar Pro 2S into knee-bolster OBD-II port ensuring zero pedal interference, pair `Android-Vlink` Classic SPP, route IIWEY N5 / Sentry phone power behind A-pillar airbag tether, verify OverBolt OS Cockpit telemetry, Trips Watch Bridge `127.0.0.1:8765` receipt, and parked Remote Climate Start test).
 ```

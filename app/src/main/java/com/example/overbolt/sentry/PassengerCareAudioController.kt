@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
 import android.view.KeyEvent
+import com.example.overbolt.config.OverBoltBranding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,28 +28,17 @@ import java.nio.charset.StandardCharsets
 
 /**
  * =========================================================================================
- * OVERBOLT OS — PASSENGER CARE & GUEST AUDIO CONTROLLER
+ * OVERBOLT OS - PASSENGER CARE & GUEST AUDIO CONTROLLER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * When you leave a passenger (like your kid) comfortably in the car with climate control ON,
- * letting them hijack the car stereo usually leaves their phone permanently paired to the car's
- * Bluetooth—meaning next week when you start the car, it randomly steals their audio from inside
- * the house! This controller solves that with TWO selectable workflows:
+ * [L3 Basic] Lets passengers control music and speaker volume without permanently pairing
+ * their phones to your car's Bluetooth.
  *
- *  1. Permanent Spare-Phone Guest Mode (Zero Pairing to Forget — Recommended!):
- *     The in-car spare phone stays paired to the car speakers. While Passenger Care Mode is ON,
- *     this class spins up a tiny, self-contained local HTTP web page (`http://<phone-ip>:8789`)
- *     using a standard Java `ServerSocket` on `Dispatchers.IO`. Guests simply scan the dash QR
- *     code to control Play/Pause/Next/Prev/Volume in their browser. The instant you return and
- *     turn Guest Mode OFF, `stopSparePhoneGuestDjServer()` closes the socket—zero Bluetooth
- *     entries left behind on the passenger's phone!
+ * [L2 Intermediate] Runs either a local HTTP Guest DJ portal (`http://<phone-ip>:8789`) on the
+ * in-car phone or guided Bluetooth speaker handoff/volume reclaim via Android `AudioManager`.
  *
- *  2. Guided Car Bluetooth Handoff:
- *     If there is no spare phone in the car, this controller queries Android's `AudioManager`
- *     (`AudioDeviceInfo.TYPE_BLUETOOTH_A2DP`) to detect when a passenger's Bluetooth speaker link
- *     connects, shows a live Now Playing + Volume deck, and displays a friendly "Forget Device"
- *     driver-return prompt when you get back.
+ * [L1 Advanced] Hosts a lightweight `ServerSocket` loop on `Dispatchers.IO` dispatching
+ * `KeyEvent` media commands and detects active `AudioDeviceInfo.TYPE_BLUETOOTH_A2DP` links.
  */
 data class PassengerCareAudioState(
     val isBluetoothAudioConnected: Boolean = false,
@@ -215,7 +205,7 @@ class PassengerCareAudioController(
         return """
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-            <title>OverBolt Guest DJ</title>
+            <title>${OverBoltBranding.appDisplayName} Guest DJ</title>
             <style>
             body{background:#0B0E14;color:#F8FAFC;font-family:system-ui,sans-serif;text-align:center;padding:24px;margin:0}
             .card{background:#141923;border:1px solid #263143;border-radius:20px;padding:22px;max-width:420px;margin:auto}
@@ -225,7 +215,7 @@ class PassengerCareAudioController(
             a.primary{background:#0284C7;border-color:#38BDF8}
             </style></head><body>
             <div class="card">
-              <h2>OverBolt Guest Speakers</h2>
+              <h2>${OverBoltBranding.appDisplayName} Guest Speakers</h2>
               <p>${st.nowPlayingTitle} • Vol ${st.volumePercent}%</p>
               <div class="row">
                 <a class="btn" href="/cmd/prev">Prev</a>
@@ -236,7 +226,7 @@ class PassengerCareAudioController(
                 <a class="btn" href="/cmd/voldown">Vol -</a>
                 <a class="btn" href="/cmd/volup">Vol +</a>
               </div>
-              <p style="margin-top:18px;font-size:12px">Zero Bluetooth pairing required — closes automatically when the driver returns.</p>
+              <p style="margin-top:18px;font-size:12px">Zero Bluetooth pairing required - closes automatically when the driver returns.</p>
             </div></body></html>
         """.trimIndent()
     }

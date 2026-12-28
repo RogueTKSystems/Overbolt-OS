@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.local.*
 import com.example.overbolt.data.repository.OverBoltBackupSnapshot
 import com.example.overbolt.domain.CustodyAndTimewarpBackfillEngine
@@ -20,21 +21,20 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS v2.0 — UNIVERSAL FAULT-TOLERANT IMPORT/EXPORT ENGINE & MRE 902(14) PDF BUILDER
+ * OVERBOLT OS v2.0 - UNIVERSAL FAULT-TOLERANT IMPORT/EXPORT ENGINE & MRE 902(14) PDF BUILDER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * When you back up or migrate your OverBolt OS SQLite vault across phones or APK updates,
- * blindly inserting a JSON file can fail halfway through or duplicate rows. This engine solves
- * that with a two-step **Dry-Run Validation + Atomic Upsert** pipeline (Schema v2.0.0):
- *   1. `dryRunValidateMasterBundle(jsonText)` inspects every section (`trips`, `chargeSessions`,
- *      `shiftAudits`, `custodyDays`, `vehicleBaseline`), verifies the optional SHA-256 bundle
- *      signature, and returns a human-readable `DryRunImportReport` WITHOUT touching Room!
- *   2. Once the user reviews the counts and taps "Commit Import", we commit the validated
- *      entities cleanly.
- *   3. `exportMre90214CertifiedPdf(...)` uses Android's native `PdfDocument` API to generate a
- *      multi-page, tamper-evident **MRE 902(14) Self-Authenticating Cryptographic Evidence PDF**
- *      containing SHA-256 hashes of your EV baseline, FLSA shift audits, and custody records.
+ * [L3 Basic] When you back up or move your local vault across phones or APK updates, blindly
+ * inserting a JSON file can fail halfway or drop newer fields. This engine inspects the whole
+ * backup first ("Dry-Run Validation"), lets you review exact row counts, and builds certified
+ * MRE 902(14) SHA-256 PDFs locally without any server.
+ *
+ * [L2 Intermediate] Uses a two-stage pipeline (`dryRunValidateMasterBundle` -> atomic Room commit)
+ * and Android's native `PdfDocument` API to generate US Letter (612x792 pt) tamper-evident exhibits.
+ *
+ * [L1 Advanced] Enforces SHA-256 canonical payload verification plus lossless `_preserved_future_data`
+ * capture of unrecognized schema fields across forward/backward version upgrades (with opt-in
+ * Silent Purge stripping on downgrade).
  *
  * ZERO-PII OPEN-SOURCE RULE:
  * No personal names, addresses, employer names, or case numbers are hardcoded here. All report
@@ -44,6 +44,13 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
 
     companion object {
         const val SCHEMA_VERSION = "2.0.0"
+        const val PRESERVED_FUTURE_DATA_KEY = "_preserved_future_data"
+        private val KNOWN_WRAPPER_KEYS = setOf(
+            "app", "schemaVersion", "exportedAtUtc", "payloadSha256", "payload", PRESERVED_FUTURE_DATA_KEY
+        )
+        private val KNOWN_PAYLOAD_KEYS = setOf(
+            "trips", "chargeSessions", "shiftAudits", "custodyDays", "vehicleBaseline", PRESERVED_FUTURE_DATA_KEY
+        )
     }
 
     /**
@@ -57,6 +64,8 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
         val shiftAuditsReady: Int,
         val custodyDaysReady: Int,
         val hasVehicleBaseline: Boolean,
+        val preservedFutureFieldCount: Int = 0,
+        val preservedFutureDataJson: String? = null,
         val warnings: List<String>,
         val parsedBundle: ParsedMasterBundle?
     )
@@ -69,7 +78,8 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
         val chargeSessions: List<ChargeSessionEntity>,
         val shiftAudits: List<ShiftAuditLogEntity>,
         val custodyDays: List<CustodyDayRecordEntity>,
-        val baseline: VehicleBaseline23kEntity?
+        val baseline: VehicleBaseline23kEntity?,
+        val preservedFutureDataJson: String? = null
     )
 
     private val isoUtcFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
@@ -78,7 +88,10 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
      * Builds a Schema v2.0.0 `.overbolt.json` Master Bundle covering all Room tables plus a
      * deterministic whole-payload SHA-256 integrity digest so any file edit is instantly detected.
      */
-    fun buildMasterBundleV2Json(snapshot: OverBoltBackupSnapshot): String {
+    fun buildMasterBundleV2Json(
+        snapshot: OverBoltBackupSnapshot,
+        preservedFutureDataJson: String = ""
+    ): String {
         val payload = JSONObject().apply {
             put("trips", JSONArray().apply {
                 snapshot.trips.forEach { t ->
@@ -194,12 +207,19 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
         val canonicalPayload = payload.toString()
         val digestHex = sha256Hex(canonicalPayload)
 
+        val preservedObj = if (preservedFutureDataJson.isNotBlank()) {
+            runCatching { JSONObject(preservedFutureDataJson) }.getOrNull()?.takeIf { it.length() > 0 }
+        } else null
+
         return JSONObject().apply {
-            put("app", "OverBolt OS")
+            put("app", OverBoltBranding.appDisplayName)
             put("schemaVersion", SCHEMA_VERSION)
             put("exportedAtUtc", isoUtcFmt.format(Date()))
             put("payloadSha256", digestHex)
             put("payload", payload)
+            if (preservedObj != null) {
+                put(PRESERVED_FUTURE_DATA_KEY, preservedObj)
+            }
         }.toString(2)
     }
 
@@ -208,10 +228,11 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
      */
     suspend fun exportMasterBundleV2(
         destinationUri: Uri,
-        snapshot: OverBoltBackupSnapshot
+        snapshot: OverBoltBackupSnapshot,
+        preservedFutureDataJson: String = ""
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val content = buildMasterBundleV2Json(snapshot)
+            val content = buildMasterBundleV2Json(snapshot, preservedFutureDataJson)
             context.contentResolver.openOutputStream(destinationUri)?.use { out ->
                 out.write(content.toByteArray(Charsets.UTF_8))
             } ?: error("Could not open output destination for Schema v2.0.0 bundle.")
@@ -243,8 +264,9 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
         val detectedVersion = root.optString("schemaVersion", "1.0-legacy")
         val payloadObj: JSONObject
         val sigStatus: String
+        val isWrappedPayload = root.has("payload") && root.optJSONObject("payload") != null
 
-        if (root.has("payload") && root.optJSONObject("payload") != null) {
+        if (isWrappedPayload) {
             payloadObj = root.getJSONObject("payload")
             val claimedHash = root.optString("payloadSha256", "")
             val actualHash = sha256Hex(payloadObj.toString())
@@ -260,6 +282,33 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
             payloadObj = root
             sigStatus = "UNSIGNED_LEGACY"
         }
+
+        // Preserve any unrecognized wrapper/payload fields or nested `_preserved_future_data` block
+        // so downgrades/older schema builds never silently drop forward-compatible user data.
+        val preservedFuture = JSONObject()
+        fun absorbPreservedBlock(container: JSONObject?, knownKeys: Set<String>) {
+            if (container == null) return
+            container.optJSONObject(PRESERVED_FUTURE_DATA_KEY)?.let { existing ->
+                val ek = existing.keys()
+                while (ek.hasNext()) {
+                    val key = ek.next()
+                    preservedFuture.put(key, existing.get(key))
+                }
+            }
+            val keys = container.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (!knownKeys.contains(key)) {
+                    preservedFuture.put(key, container.get(key))
+                }
+            }
+        }
+        if (isWrappedPayload) {
+            absorbPreservedBlock(root, KNOWN_WRAPPER_KEYS)
+        }
+        absorbPreservedBlock(payloadObj, if (isWrappedPayload) KNOWN_PAYLOAD_KEYS else KNOWN_WRAPPER_KEYS + KNOWN_PAYLOAD_KEYS)
+        val preservedCount = preservedFuture.length()
+        val preservedJson = if (preservedCount > 0) preservedFuture.toString() else null
 
         // 1. Parse Trips defensively
         val trips = mutableListOf<TripEntity>()
@@ -411,13 +460,16 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
             shiftAuditsReady = shifts.size,
             custodyDaysReady = custodyDays.size,
             hasVehicleBaseline = baseline != null,
+            preservedFutureFieldCount = preservedCount,
+            preservedFutureDataJson = preservedJson,
             warnings = warnings,
             parsedBundle = ParsedMasterBundle(
                 trips = trips,
                 chargeSessions = charges,
                 shiftAudits = shifts,
                 custodyDays = custodyDays,
-                baseline = baseline
+                baseline = baseline,
+                preservedFutureDataJson = preservedJson
             )
         )
     }
@@ -488,7 +540,7 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
             val c1 = page1.canvas
             var y = 46f
 
-            c1.drawText("OVERBOLT OS v2.0 — CERTIFIED DIGITAL EVIDENCE EXHIBIT", 40f, y, titlePaint)
+            c1.drawText("${OverBoltBranding.appDisplayName.uppercase(Locale.US)} v2.0 - CERTIFIED DIGITAL EVIDENCE EXHIBIT", 40f, y, titlePaint)
             y += 18f
             c1.drawText("Rule 902(14) Self-Authenticating Cryptographic Summary • Generated UTC: $generatedUtc", 40f, y, bodyPaint)
             y += 12f
@@ -600,7 +652,7 @@ class OverBoltUniversalImportExportEngine(private val context: Context) {
             val c2 = page2.canvas
             var y2 = 46f
 
-            c2.drawText("APPENDIX A — RECENT FLSA SHIFTS & SHA-256 CUSTODY VERIFICATION LEDGER", 40f, y2, titlePaint)
+            c2.drawText("APPENDIX A - RECENT FLSA SHIFTS & SHA-256 CUSTODY VERIFICATION LEDGER", 40f, y2, titlePaint)
             y2 += 18f
             c2.drawLine(40f, y2, pageW - 40f, y2, dividerPaint)
             y2 += 18f

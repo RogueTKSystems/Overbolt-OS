@@ -6,26 +6,15 @@ import kotlin.math.roundToInt
 
 /**
  * =========================================================================================
- * OVERBOLT OS — 2021 CHEVROLET BOLT EV OBD2 PID DICTIONARY, HEX DECODER & DTC TRANSLATOR
+ * OVERBOLT OS - 2021 CHEVROLET BOLT EV OBD2 PID DICTIONARY, HEX DECODER & DTC TRANSLATOR
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF HOW OBD2 HEX MATH WORKS:
- * When our OnePlus 13 sends a command like "228334" to your Vgate iCar Pro 2S over BLE 5.2,
- * it asks a specific computer inside your 2021 Bolt EV (e.g., BECM/HPCM2 on header 7E4) for
- * a live sensor value:
- *   - "22"    = GM Enhanced Mode 22 ("Read Data By Identifier")
- *   - "8334"  = Memory address of Displayed State of Charge (%)
- *
- * The car replies with a positive echo ("62" + "8334") followed by hexadecimal data bytes:
- *   - Byte A = bytes[0] (decimal 0..255)
- *   - Byte B = bytes[1] (decimal 0..255)
- * If a module does NOT support a PID, it replies with a negative response starting with "7F"
- * (for example, "7F2231" = Request Out Of Range) or "NO DATA".
- *
- * CRITICAL FIX:
- * Our parser STRICTLY verifies that the reply contains the exact positive echo ("62" + PID
- * for Mode 22, or "41" + PID for Mode 01) and NEVER decodes "7F" error codes or ASCII error
- * strings ("NO DATA") as sensor numbers!
+ * [L3 Basic] Translates hexadecimal CAN replies from your Vgate adapter into readable vehicle
+ * stats like battery %, kW draw, cabin heater load, and trouble codes.
+ * [L2 Intermediate] Defines Mode 22 (`7E4`/`7EC`, `7E1`/`7E9`, `7E2`/`7EA`, `241`/`641`) and
+ * Mode 01 (`7DF`) PID constants alongside Bolt EV diagnostic trouble code lookup tables.
+ * [L1 Advanced] Enforces positive echo frame validation (`62` + PID or `41` + PID) and
+ * bounds checking so ISO-TP negative frames (`7F`) or `NO DATA` strings never corrupt metrics.
  */
 object BoltObdPidDictionary {
 
@@ -611,7 +600,7 @@ object BoltObdPidDictionary {
         "P0BBD" to DecodedBoltDtc(
             code = "P0BBD",
             title = "Hybrid/EV Battery Pack Voltage Variation Exceeded",
-            plainEnglishCause = "One of the 96 cell groups dropped abnormally low under load (high mV delta). Do NOT ignore — inspect 96-cell chart immediately.",
+            plainEnglishCause = "One of the 96 cell groups dropped abnormally low under load (high mV delta). Do NOT ignore - inspect 96-cell chart immediately.",
             coveredBy8Yr100kHvWarranty = true,
             safeToClearAfterBuggyDcfc = false
         ),

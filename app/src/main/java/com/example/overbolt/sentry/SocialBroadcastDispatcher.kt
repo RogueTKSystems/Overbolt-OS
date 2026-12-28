@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.prefs.OverBoltSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -25,33 +26,18 @@ import java.util.concurrent.TimeUnit
 
 /**
  * =========================================================================================
- * OVERBOLT OS — AUTOMATED MULTI-PLATFORM SOCIAL MEDIA BROADCASTER
+ * OVERBOLT OS - AUTOMATED MULTI-PLATFORM SOCIAL MEDIA BROADCASTER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * When Police Traffic Stop Mode is triggered, every second counts. Instead of posting to
- * Bluesky, waiting, then posting to Threads, waiting, then X, waiting... we use Kotlin
- * structured concurrency (`coroutineScope { async { ... }; tasks.awaitAll() }`) to fire ALL
- * enabled social media API calls **in parallel** at the exact same instant!
+ * [L3 Basic] Posts your live Traffic Stop stream link to your chosen social accounts at once,
+ * while strictly keeping Practice Test Drills offline from live public posts.
  *
- * Platform Reality Check (Why some platforms are automatic and some use 1-tap Share):
- *  - AUTOMATIC REST APIs:
- *      • Bluesky  (AT Protocol `createSession` -> `createRecord` + UTF-8 byte link facet)
- *      • Threads  (Meta Threads Graph API two-step container -> publish)
- *      • Facebook Page (Meta Graph API `/feed` with clickable stream URL)
- *      • X / Twitter (API v2 `POST /2/tweets`)
- *      • Reddit   (OAuth2 `POST /api/submit` to profile or chosen subreddit)
- *      • Instagram Business (Meta Graph API image-card container -> publish)
- *      • Universal Webhook (Make.com / Zapier / IFTTT / n8n / Buffer JSON fan-out)
- *  - MANUAL 1-TAP SHARE FALLBACK:
- *      • TikTok & personal Instagram accounts intentionally block third-party apps from
- *        posting unattended text/links. Rather than faking success, we transparently mark
- *        them `MANUAL_SHARE_ONLY` and provide a 1-tap Clipboard + Android Share Sheet button.
+ * [L2 Intermediate] Uses structured concurrency (`coroutineScope` + `async` + `awaitAll()`) to
+ * post in parallel to Bluesky, Threads, Facebook Page, X, Reddit, Instagram Business, and custom
+ * HTTPS webhooks, plus clipboard/ShareSheet fallback for TikTok.
  *
- * Practice / Test Drill Firewall:
- *  When `isTestMode = true`, copy is clearly tagged `[OverBolt OS Test]` (no emergency wording!)
- *  and `dryRunOnly` is strictly enforced so `SocialBroadcastDispatcher` NEVER dispatches live
- *  public social posts during a practice drill.
+ * [L1 Advanced] Enforces a compile-free `dryRunOnly = isTestMode` dispatch firewall, UTF-8 byte
+ * offset facets for Bluesky ATProto records, and `OverBoltNetworkSecurity` HTTPS verification.
  */
 enum class SocialDeliveryStatus {
     POSTED_LIVE,
@@ -91,9 +77,9 @@ class SocialBroadcastDispatcher {
             ""
         }
         return if (isTestMode) {
-            "[OverBolt OS Test] Practice broadcast drill active (no emergency — testing link & social dispatch).$locText Watch test stream: $cleanUrl"
+            "[${OverBoltBranding.appDisplayName} Test] Practice broadcast drill active (no emergency - testing link & social dispatch).$locText Watch test stream: $cleanUrl"
         } else {
-            "TRAFFIC STOP MODE ACTIVATED — Multi-camera live stream with full audio is now LIVE.$locText Watch live: $cleanUrl"
+            "TRAFFIC STOP MODE ACTIVATED - Multi-camera live stream with full audio is now LIVE.$locText Watch live: $cleanUrl"
         }
     }
 
@@ -170,7 +156,7 @@ class SocialBroadcastDispatcher {
                         postToReddit(
                             token = settings.socialRedditOauthToken.trim(),
                             subreddit = settings.socialRedditSubreddit.trim(),
-                            title = if (isTestMode) "[OverBolt OS Test] Traffic Stop Link Drill" else "Traffic Stop Live Stream Active",
+                            title = if (isTestMode) "[${OverBoltBranding.appDisplayName} Test] Traffic Stop Link Drill" else "Traffic Stop Live Stream Active",
                             url = cleanUrl,
                             bodyText = message
                         )
@@ -223,13 +209,13 @@ class SocialBroadcastDispatcher {
             out += SocialPostResult(
                 platform = "Social Auto-Poster",
                 status = SocialDeliveryStatus.NEEDS_CREDENTIALS,
-                detail = "No social networks toggled on yet — enable Bluesky, Threads, X, FB Page, Reddit, or Webhook below."
+                detail = "No social networks toggled on yet - enable Bluesky, Threads, X, FB Page, Reddit, or Webhook below."
             )
         }
         out += SocialPostResult(
             platform = "TikTok",
             status = SocialDeliveryStatus.MANUAL_SHARE_ONLY,
-            detail = "TikTok blocks unattended link-post APIs — tap Share/Copy to post manually if desired."
+            detail = "TikTok blocks unattended link-post APIs - tap Share/Copy to post manually if desired."
         )
         out
     }
@@ -496,6 +482,10 @@ class SocialBroadcastDispatcher {
     ): SocialPostResult {
         val start = System.currentTimeMillis()
         return runCatching {
+            val verifiedWebhookUrl = com.example.overbolt.network.OverBoltNetworkSecurity.requireHttpsForPublicInternet(
+                webhookUrl,
+                "Custom webhook"
+            )
             val payload = JSONObject()
                 .put("event", if (isTestMode) "traffic_stop_test_drill" else "traffic_stop_activated")
                 .put("isTestMode", isTestMode)
@@ -507,7 +497,7 @@ class SocialBroadcastDispatcher {
                 .put("timestampMs", System.currentTimeMillis())
                 .toString()
             val req = Request.Builder()
-                .url(webhookUrl)
+                .url(verifiedWebhookUrl)
                 .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
             client.newCall(req).execute().use { resp ->
@@ -542,7 +532,7 @@ class SocialBroadcastDispatcher {
         fun copyAndLaunchShareSheet(context: Context, shareText: String) {
             runCatching {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                cm?.setPrimaryClip(ClipData.newPlainText("OverBolt Live Stream Link", shareText))
+                cm?.setPrimaryClip(ClipData.newPlainText("${OverBoltBranding.appDisplayName} Live Stream Link", shareText))
             }
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"

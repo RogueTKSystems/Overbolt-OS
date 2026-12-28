@@ -14,10 +14,19 @@ import kotlin.math.roundToInt
 
 /**
  * =========================================================================================
- * OVERBOLT OS — PRE-SHIFT FLSA TIMEWARP & PRIVATE CUSTODY EVIDENCE ENGINE (100% PII-FREE)
+ * OVERBOLT OS - PRE-SHIFT FLSA TIMEWARP & PRIVATE CUSTODY EVIDENCE ENGINE (100% PII-FREE)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
+ * [L3 Basic] Calculates unpaid pre-shift computer boot minutes and tracks shared custody
+ * overnight counts from your private local calendar files.
+ *
+ * [L2 Intermediate] Computes FLSA wage/overtime/liquidated exposure (`29 U.S.C. 216(b)`),
+ * builds empirical MEDIAN and MEAN boot-time baselines from live watch logs, and hashes every
+ * custody record with SHA-256 without bundling any personal names or schedules in source code.
+ *
+ * [L1 Advanced] Enforces conservative statistical backfilling (`isHistoricalBackfill == 0` pure
+ * watch samples), quarterly/annual overnight custody rollups, and deterministic canonical SHA-256
+ * verification digests for Storage Access Framework JSON vault imports.
  * This domain engine handles two high-integrity offline legal/financial audit workflows:
  *
  * 1. FLSA PRE-SHIFT WAGE AUDIT (29 U.S.C. § 216(b)):
@@ -493,7 +502,7 @@ object CustodyAndTimewarpBackfillEngine {
     fun buildSamplePrivateCustodyJsonTemplate(): String {
         val sample = JSONObject().apply {
             put("schemaVersion", 1)
-            put("note", "Keep your populated file strictly local on your device—never commit personal data to public GitHub repos.")
+            put("note", "Keep your populated file strictly local on your device - never commit personal data to public GitHub repos.")
             put(
                 "records",
                 JSONArray().put(

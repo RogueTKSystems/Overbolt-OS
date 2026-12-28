@@ -36,16 +36,14 @@ import java.util.Locale
  * DEDICATED SCREEN: PASSENGER CARE & GUEST AUDIO MODE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Built for leaving passengers (like your daughter) comfortably inside a running car with
- * climate control maintained, letting them enjoy the car speakers without cluttering their
- * phone with permanent Bluetooth pairings:
- *   - Permanent Spare-Phone Guest Mode: Starts a tiny local HTTP DJ remote on the in-car
- *     spare phone and displays a scannable QR code. When you return and toggle Guest Mode OFF,
- *     the server stops instantly—zero Bluetooth cleanup needed!
- *   - Guided Car Bluetooth Handoff: Walks guests through connecting, shows live Now Playing &
- *     Volume controls via Android's `AudioManager`, and shows a clean Driver-Return disconnect
- *     guide when you get back.
+ * [L3 Basic] Built for leaving passengers comfortably inside a running car with climate control
+ * maintained, letting them enjoy car speakers without cluttering their phone with Bluetooth pairings.
+ *
+ * [L2 Intermediate] Offers two workflows: Spare-Phone Guest DJ (local HTTP QR remote stopped
+ * instantly upon return) and Guided Car Bluetooth handoff with live volume/media controls.
+ *
+ * [L1 Advanced] Coordinates `OverBoltSecurityCoordinator.careAudioState`, `OverBoltQrCodeGenerator`,
+ * and Android `AudioManager` media key dispatch alongside Sensory-Safe AAC and BLE Guardian cards.
  */
 @Composable
 fun PassengerCareScreen(
@@ -423,7 +421,7 @@ fun PassengerCareScreen(
             }
         }
 
-        // 5. OVERBOLT OS v2.0 — SENSORY-SAFE COMFORT MODE, NONVERBAL AAC, BLE GUARDIAN & ESP32 SAFETY
+        // 5. SENSORY-SAFE COMFORT MODE, NONVERBAL AAC, BLE GUARDIAN & ESP32 SAFETY
         item {
             SensoryAacAndGuardianCard(viewModel = viewModel)
         }

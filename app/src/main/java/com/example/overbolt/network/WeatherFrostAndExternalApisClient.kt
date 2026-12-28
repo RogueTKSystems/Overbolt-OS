@@ -23,18 +23,17 @@ import kotlin.math.sqrt
 
 /**
  * =========================================================================================
- * OVERBOLT OS — OPEN-METEO FROST CURVE, ABRP TELEMETRY WEBHOOK & ESP32-S3 BRIDGE CLIENT
+ * OVERBOLT OS - OPEN-METEO FROST CURVE, ABRP TELEMETRY WEBHOOK & ESP32-S3 BRIDGE CLIENT
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Uses OkHttp (industry-standard Android HTTP library) to talk to 3 real external endpoints:
- *   1. Open-Meteo Free Weather API -> Pulls real ambient temp, dew point, humidity, cloud cover,
- *      and wind speed for your parked GPS coordinate to compute Feature #19's Windshield Frost
- *      Threat & 7.5 kW Bolt Heater Thaw Curve (telling you exact minute to Remote Start!).
- *   2. ABRP Premium Telemetry Webhook -> Pushes live Bolt SoC, kW, temp, and GPS every few
- *      seconds so ABRP updates arrival % while OverBolt OS holds the single Vgate BLE link!
- *   3. Your LILYGO T-SIM7080G ESP32-S3 In-Car Bridge -> Sends Remote Climate Start, Live
- *      Sentry Snapshot requests, and IIWEY N5 Wi-Fi wake triggers over Home/Work Wi-Fi or 1NCE!
+ * [L3 Basic] Checks morning frost risk so you know when to pre-heat your windshield, updates
+ * ABRP range estimates while driving, and sends commands to your in-car ESP32 bridge.
+ *
+ * [L2 Intermediate] Queries Open-Meteo for ambient temp and dew point (modeling the 7.5 kW cabin
+ * heater curve), pushes live telemetry to ABRP, and syncs official IRS mileage tables over HTTPS.
+ *
+ * [L1 Advanced] Coordinates short-timeout OkHttp clients (`Dispatchers.IO`), radiative glass
+ * cooling estimation, `X-OverBolt-Token` bridge posts, and optional Google Roads / OSRM / Haversine verification.
  */
 class WeatherFrostAndExternalApisClient {
 
@@ -153,7 +152,7 @@ class WeatherFrostAndExternalApisClient {
 
             val plugAdvice = when {
                 tempF <= 32.0 && !isPluggedIn && currentSocPercent < 50.0 ->
-                    "PLUG IN TONIGHT: Below 32°F & under 50% SoC — plug into NeoCharge so the 7.5 kW morning pre-heat draws house power instead of HV battery!"
+                    "PLUG IN TONIGHT: Below 32°F & under 50% SoC - plug into NeoCharge so the 7.5 kW morning pre-heat draws house power instead of HV battery!"
                 tempF <= 32.0 && !isPluggedIn ->
                     "COLD SOAK WARNING: Plug in if possible so the 2.2 kW battery heater protects your cells overnight."
                 else ->
@@ -264,10 +263,8 @@ class WeatherFrostAndExternalApisClient {
         runCatching {
             val cleanCustomUrl = customJsonFeedUrl.trim()
             if (cleanCustomUrl.isNotBlank()) {
-                require(cleanCustomUrl.startsWith("https://") || cleanCustomUrl.startsWith("http://")) {
-                    "IRS feed URL must start with https:// or http://"
-                }
-                val req = Request.Builder().url(cleanCustomUrl).get().build()
+                val verifiedUrl = OverBoltNetworkSecurity.requireHttpsForPublicInternet(cleanCustomUrl, "IRS feed")
+                val req = Request.Builder().url(verifiedUrl).get().build()
                 val body = httpClient.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) error("Feed HTTP ${resp.code}")
                     resp.body?.string() ?: error("Empty IRS JSON feed response")
@@ -290,7 +287,7 @@ class WeatherFrostAndExternalApisClient {
                 require(parsed.isNotEmpty()) {
                     "Could not parse mileage table from IRS.gov (layout may have changed). Use a custom JSON feed or enter the rate manually below."
                 }
-                IrsRatesSyncResult(sourceLabel = "Official IRS.gov", rules = parsed)
+                IrsRatesSyncResult(sourceLabel = "IRS.gov Published Rates", rules = parsed)
             }
         }
     }

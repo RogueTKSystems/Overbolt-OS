@@ -1,6 +1,6 @@
 /**
  * =========================================================================================
- * OVERBOLT WRIST — MAIN COCKPIT & CHARGING GLANCE (AMAZFIT BALANCE 2 / ZEPP OS 3-5)
+ * OVERBOLT WRIST - MAIN COCKPIT & CHARGING GLANCE (AMAZFIT BALANCE 2 / ZEPP OS 3-5)
  * =========================================================================================
  *
  * Dynamically scales from 480px base layout via getDeviceInfo(), supports round (ARC bezel)

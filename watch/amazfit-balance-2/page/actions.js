@@ -1,6 +1,6 @@
 /**
  * =========================================================================================
- * OVERBOLT WRIST — 1-TAP IRS TRIP CLASSIFIER & ESP32 REMOTE PRE-HEAT (ZEPP OS 3-5)
+ * OVERBOLT WRIST - 1-TAP IRS TRIP CLASSIFIER & ESP32 REMOTE PRE-HEAT (ZEPP OS 3-5)
  * =========================================================================================
  */
 import * as hmUI from '@zos/ui'

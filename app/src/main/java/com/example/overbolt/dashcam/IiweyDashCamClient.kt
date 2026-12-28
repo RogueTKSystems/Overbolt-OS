@@ -8,18 +8,15 @@ import java.util.concurrent.TimeUnit
 
 /**
  * =========================================================================================
- * OVERBOLT OS — IIWEY N5 4-CHANNEL DASH CAM 5GHz WI-FI HTTP CLIENT
+ * OVERBOLT OS - IIWEY N5 4-CHANNEL DASH CAM 5GHz WI-FI HTTP CLIENT
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Your IIWEY N5 4-Channel Dash Cam (Front 2K + Left + Right + Rear 1080p) uses a Novatek/Allwinner
- * Wi-Fi media chipset that opens an embedded HTTP server at `http://192.168.1.254` whenever its
- * 5GHz hotspot is active (or woken up by our ESP32-S3 Sentry Bridge).
- *
- * This client uses standard Novatek HTTP commands:
- *   - `/?custom=1&cmd=3015` -> Lists recorded MP4 clips on the 128GB MicroSD card
- *   - `/?custom=1&cmd=1001` -> Captures a live JPEG Sentry snapshot
- *   - `/DCIM/Movie/<file>`  -> Downloads the 4-channel clip to pair with your OBD2 Black-Box HUD!
+ * [L3 Basic] Connects to your 4-channel IIWEY N5 dash cam over local Wi-Fi to list recordings,
+ * trigger live Sentry snapshots, and download MP4 clips offline.
+ * [L2 Intermediate] Uses bounded-timeout `OkHttpClient` HTTP calls (`cmd=3015` / `cmd=1001`)
+ * against the Novatek/Allwinner local camera endpoint (`192.168.1.254`).
+ * [L1 Advanced] Maps camera filename channel tags (`FRONT_2K`, `REAR_1080P`, `LEFT_CABIN`,
+ * `RIGHT_CABIN`) on `Dispatchers.IO` with clean failure recovery when AAWireless occupies Wi-Fi.
  */
 class IiweyDashCamClient {
 
@@ -77,7 +74,7 @@ class IiweyDashCamClient {
 
                     DashCamConnectionStatus(
                         reachable = true,
-                        message = "Connected to IIWEY N5 5GHz Wi-Fi — found ${mapped.size} MP4 clips.",
+                        message = "Connected to IIWEY N5 5GHz Wi-Fi - found ${mapped.size} MP4 clips.",
                         discoveredFiles = mapped
                     )
                 }

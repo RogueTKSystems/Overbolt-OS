@@ -4,31 +4,18 @@ import com.example.overbolt.data.prefs.OverBoltSettings
 
 /**
  * =========================================================================================
- * OVERBOLT OS — PLUGGABLE HARDWARE & VEHICLE PROFILE SYSTEM (OPEN-SOURCE FORK READY)
+ * OVERBOLT OS - PLUGGABLE HARDWARE & VEHICLE PROFILE SYSTEM (OPEN-SOURCE FORK READY)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * OverBolt OS was originally built around one specific owner's hardware stack:
- *   - Vehicle:   2021 Chevrolet Bolt EV (66 kWh pack, 11-bit High-Speed CAN ATSP6 @ 500 kbps)
- *   - OBD2:      Vgate iCar Pro 2S / vLinker MC+ Bluetooth LE adapter
- *   - Dash Cam:  IIWEY N5 4-Channel 5GHz Wi-Fi (Novatek HTTP protocol at 192.168.1.254)
- *   - Relay:     LILYGO T-SIM7670G-S3-Standard + Molicel P30B + 4-Ch PC817 Optocoupler
- *   - Watch:     Amazfit Balance 2 (Zepp OS local loopback bridge)
+ * [L3 Basic] Lets you run the app on a 2021 Chevy Bolt EV or switch presets to use any car,
+ * dash cam, or Android phone sensors without recompiling.
  *
- * Because anyone who forks this open-source project may own a different Android phone,
- * a different car (EV, hybrid, or gas), or a completely different dash cam (VIOFO, BlackVue,
- * Thinkware, DIY ESP32-CAM, or phone-camera-only), this file cleanly separates HARDWARE
- * CONFIGURATION from the rest of the app!
+ * [L2 Intermediate] Maps DataStore preferences into `OverBoltHardwareProfile` presets
+ * (`BOLT_2021_REFERENCE`, `GENERIC_ANDROID_UNIVERSAL`, `CUSTOM_USER_RIG`) along with
+ * selectable `DashCamDriverType` and `ObdProtocolProfile` configurations.
  *
- * HOW IT WORKS:
- *   1. `BOLT_2021_REFERENCE` is the DEFAULT profile out of the box (preserving the original
- *      hardware setup 100% unchanged).
- *   2. `GENERIC_ANDROID_UNIVERSAL` works on virtually ANY Android 7.0+ phone and ANY car
- *      using standard phone sensors (GPS, accelerometer, CameraX, Bluetooth audio) plus
- *      optional standard OBD-II or custom HTTP dash cams.
- *   3. `CUSTOM_USER_RIG` lets any driver or tinkerer mix-and-match their own vehicle name,
- *      battery size, dash cam protocol, HTTP endpoints, and optional watch/relay accessories
- *      right from the Vault settings screen—no recompiling required!
+ * [L1 Advanced] Preserves immutable `GM_BOLT_EV_29BIT` preference IDs (mapped to 11-bit
+ * `ATSP6` CAN) while non-destructively applying preset templates in `applyPresetToSettings`.
  */
 enum class HardwareProfilePreset(
     val id: String,
@@ -68,7 +55,7 @@ enum class HardwareProfilePreset(
  * BEGINNER EXPLANATION:
  * Want to add support for a brand not listed here (e.g., Thinkware, Garmin, Nextbase, or RTSP)?
  * Simply add an enum entry here and register a matching `DashCamProvider` class inside
- * `PluggableDashCamAdapter.kt` — the rest of OverBolt OS automatically discovers it!
+ * `PluggableDashCamAdapter.kt` - the rest of the app automatically discovers it!
  */
 enum class DashCamDriverType(
     val id: String,

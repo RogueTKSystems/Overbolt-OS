@@ -9,17 +9,15 @@ import androidx.room.TypeConverter
 
 /**
  * =========================================================================================
- * OVERBOLT OS — UNIFIED ROOM (SQLITE) DATABASE ENTITIES
+ * OVERBOLT OS - UNIFIED ROOM (SQLITE) DATABASE ENTITIES
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF ROOM ENTITIES:
- * In Android, Room creates real SQLite database tables right inside your OnePlus 13's
- * 512GB flash storage. Every `@Entity` data class below becomes one database table, and
- * every property inside the class becomes a column in that table.
- *
- * Because this app is 100% offline-first, your 2021 Chevrolet Bolt EV telemetry, IRS
- * Schedule C mileage audit log, Time-of-Use utility rate history, 96-cell battery health,
- * and IIWEY N5 dash cam clips work with zero cell signal and zero cloud subscriptions.
+ * [L3 Basic] Defines every table shape stored in the app's offline SQLite database (trips,
+ * charges, stations, utility rates, 96-cell snapshots, dash clips, audits, and custody days).
+ * [L2 Intermediate] Maps Kotlin `@Entity` data classes, foreign keys, indices, and defensive
+ * `@TypeConverter` enums for offline-first Room persistence.
+ * [L1 Advanced] Uses additive schema evolution defaults (`MileAudit Pro` columns in `TripEntity`)
+ * and `runCatching` enum deserializers so future/legacy values never crash SQLite reads.
  */
 
 // =========================================================================================
@@ -391,7 +389,7 @@ data class TrafficStopSessionEntity(
 )
 
 // =========================================================================================
-// 13. PRE-SHIFT TIMEWARP & CHARGEPOINT FLSA WAGE AUDIT LOGS (ROOM V3 — ZERO HARDCODED PII)
+// 13. PRE-SHIFT TIMEWARP & CHARGEPOINT FLSA WAGE AUDIT LOGS (ROOM V3, ZERO HARDCODED PII)
 // =========================================================================================
 /**
  * BEGINNER EXPLANATION:
@@ -403,7 +401,7 @@ data class TrafficStopSessionEntity(
  *  - `T4`: Driver taps "TIMEWARP IN" the instant paid payroll clock-in completes.
  *  - `T5`/`T6` (optional): Unpaid re-login after lunch or workstation crash.
  *
- * Notice all site names and wage rates are configurable per-user—no employer names or personal
+ * Notice all site names and wage rates are configurable per-user: no employer names or personal
  * schedules are ever hardcoded into open-source code.
  */
 @Entity(tableName = "shift_audit_logs")
@@ -437,7 +435,7 @@ data class ShiftAuditLogEntity(
 )
 
 // =========================================================================================
-// 14. GENERIC PRIVATE CUSTODY & OVERNIGHT EVIDENCE VAULT (ROOM V3 — ZERO HARDCODED PII)
+// 14. GENERIC PRIVATE CUSTODY & OVERNIGHT EVIDENCE VAULT (ROOM V3, ZERO HARDCODED PII)
 // =========================================================================================
 /**
  * BEGINNER EXPLANATION:
@@ -447,7 +445,7 @@ data class ShiftAuditLogEntity(
  *
  * OPEN-SOURCE PRIVACY RULE:
  * All personal names, addresses, case numbers, and anchor dictionaries live strictly inside the
- * user's own private JSON file imported at runtime via Android Storage Access Framework (SAF)—
+ * user's own private JSON file imported at runtime via Android Storage Access Framework (SAF),
  * NEVER inside public GitHub source code.
  */
 @Entity(tableName = "custody_day_records")

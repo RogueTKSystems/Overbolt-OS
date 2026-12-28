@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.local.EmpiricalTimewarpDistribution
 import com.example.overbolt.data.local.ShiftAuditLogEntity
 import com.example.overbolt.data.local.TripClassification
@@ -62,17 +63,14 @@ import kotlin.math.sin
  * IN-APP LIVE AMAZFIT BALANCE 2 (ZEPP OS 5) WATCH COMPANION SIMULATOR
  * =========================================================================================
  *
- * Mirrors the 480x480 circular AMOLED Zepp OS 5 watch companion (`watch/amazfit-balance-2/`)
- * natively in Jetpack Compose so it runs LIVE inside the Android preview emulator and on any
- * Android phone, wired 1:1 to [OverBoltViewModel] state and actions.
+ * [L3 Basic] Lets you test every watch face, haptic alert, 1-tap IRS trip tag, and quick action
+ * directly inside the phone app without needing the physical watch paired nearby.
  *
- * Supports:
- *  - Live App Sync (reads real OBD2 / Bench Sim telemetry, FIFO pool, latest trip, Sentry,
- *    and Traffic Stop state) OR Interactive Slider Override mode for testing edge alerts.
- *  - Working physical Rotary Crown (cycles pages) and Lower Side Button (Quick Actions).
- *  - 270-degree AMOLED bezel SoC arc with 55% / 68% DCFC taper cliff tick marks & buzzes.
- *  - 1-tap IRS trip tagging, ESP32 Pre-Heat, 10m Family Pass, Sentry toggle, and Practice
- *    Traffic Stop trigger wired directly to real OverBolt OS ViewModel & SecurityCoordinator.
+ * [L2 Intermediate] Simulates the 480x480 circular AMOLED Zepp OS 5 display, rotary crown page
+ * cycling, side shortcut button, 55%/68% DCFC cliff buzzes, and FLSA Timewarp audit taps.
+ *
+ * [L1 Advanced] Binds 1:1 to `OverBoltViewModel` telemetry, Room receipts, and `OverBoltSecurityCoordinator`
+ * with manual slider overrides and zero cloud dependencies.
  */
 private enum class WatchSimPage(val label: String) {
     COCKPIT("Cockpit"),
@@ -128,7 +126,7 @@ fun WatchCompanionSimulatorScreen(
     var lastDcfcCliffStage by remember { mutableIntStateOf(0) }
     val eventLogs = remember {
         mutableStateListOf(
-            formatLogEntry("Amazfit Balance 2 live simulator ready (1:1 OverBolt sync).")
+            formatLogEntry("Amazfit Balance 2 live simulator ready (1:1 ${OverBoltBranding.appDisplayName} sync).")
         )
     }
 
@@ -268,7 +266,7 @@ fun WatchCompanionSimulatorScreen(
                         color = BoltElectricCyan
                     )
                     Text(
-                        text = "480×480 Zepp OS 5 • Live 1:1 OverBolt OS Sync",
+                        text = "480x480 Zepp OS 5 • Live 1:1 ${OverBoltBranding.appDisplayName} Sync",
                         style = MaterialTheme.typography.bodySmall,
                         color = CockpitTextSecondary
                     )
@@ -311,7 +309,7 @@ fun WatchCompanionSimulatorScreen(
                         verticalArrangement = Arrangement.spacedBy(74.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Upper Rotary Crown — Cycles Watch Pages
+                        // Upper Rotary Crown: Cycles Watch Pages
                         Surface(
                             shape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp),
                             color = Color(0xFF42526B),
@@ -328,12 +326,13 @@ fun WatchCompanionSimulatorScreen(
                                 .testTag("watch_sim_crown_btn")
                         ) {}
 
-                        // Lower Side Shortcut Button — Jumps directly to Quick Actions
+                        // Lower Side Shortcut Button: Jumps directly to Quick Actions
                         Surface(
                             shape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp),
                             color = Color(0xFF334157),
                             border = BorderStroke(1.dp, Color(0xFF667A96)),
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .width(16.dp)
                                 .height(44.dp)
                                 .clickable {
@@ -416,6 +415,7 @@ fun WatchCompanionSimulatorScreen(
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
                                 // Top Status Pill
+                                val wristPrefix = if (OverBoltBranding.isUnbranded) "DASH" else "OVERBOLT"
                                 val topPillText = when {
                                     settings.trafficStopActive -> "TRAFFIC STOP • LIVE"
                                     activePage == WatchSimPage.TIMEWARP -> when {
@@ -425,9 +425,9 @@ fun WatchCompanionSimulatorScreen(
                                     }
                                     activePage == WatchSimPage.ACTIONS -> "QUICK ACTIONS"
                                     activePage == WatchSimPage.BATTERY -> "96-CELL & 12V GUARD"
-                                    useSliderOverrides -> "OVERBOLT • SIM MODE"
-                                    hasLiveObd -> "OVERBOLT • CAN LIVE"
-                                    else -> "OVERBOLT WRIST"
+                                    useSliderOverrides -> "$wristPrefix • SIM MODE"
+                                    hasLiveObd -> "$wristPrefix • CAN LIVE"
+                                    else -> "$wristPrefix WRIST"
                                 }
                                 val topPillColor = when {
                                     settings.trafficStopActive -> FaultCrimson
@@ -538,7 +538,7 @@ fun WatchCompanionSimulatorScreen(
                                                         triggerWatchBuzz("Drill Ended")
                                                         appendLog("SYNC → Practice Drill ended")
                                                     } else {
-                                                        viewModel.postStatus("Live Traffic Stop cannot be disarmed from wrist — unlock via BiometricPrompt on primary phone.")
+                                                        viewModel.postStatus("Live Traffic Stop cannot be disarmed from wrist; unlock via BiometricPrompt on primary phone.")
                                                         triggerWatchBuzz("Phone Biometric Req", doublePulse = true)
                                                         appendLog("LOCKED → Primary phone biometric required to stop live mode")
                                                     }
@@ -649,7 +649,7 @@ fun WatchCompanionSimulatorScreen(
         // HARDWARE TIP STRIP
         item {
             Text(
-                text = "Tap the upper Rotary Crown to cycle watch pages (including Timewarp FLSA Audit), or the lower Side Button for Quick Actions. Every action syncs live to OverBolt OS Room storage.",
+                text = "Tap the upper Rotary Crown to cycle watch pages (including Timewarp FLSA Audit), or the lower Side Button for Quick Actions. Every action syncs live to ${OverBoltBranding.appDisplayName} Room storage.",
                 style = MaterialTheme.typography.bodySmall,
                 color = CockpitTextSecondary,
                 textAlign = TextAlign.Center,
@@ -695,9 +695,9 @@ fun WatchCompanionSimulatorScreen(
                             text = if (useSliderOverrides) {
                                 "Manual Simulator Sliders active (drag to test alerts)"
                             } else if (hasLiveObd) {
-                                "Mirroring live OverBolt OBD2 / Bench telemetry 1:1"
+                                "Mirroring live ${OverBoltBranding.appDisplayName} OBD2 / Bench telemetry 1:1"
                             } else {
-                                "No live OBD2 stream — using showcase values until connected"
+                                "No live OBD2 stream: using showcase values until connected"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = CockpitTextSecondary
@@ -713,7 +713,7 @@ fun WatchCompanionSimulatorScreen(
                         selected = !useSliderOverrides,
                         onClick = {
                             useSliderOverrides = false
-                            appendLog("MODE → Live 1:1 OverBolt App Sync")
+                            appendLog("MODE → Live 1:1 ${OverBoltBranding.appDisplayName} App Sync")
                         },
                         label = { Text("Live App Sync") },
                         modifier = Modifier.weight(1f).testTag("watch_mode_live_sync")
@@ -1009,6 +1009,7 @@ private fun WatchQuickActionsFace(
             shape = RoundedCornerShape(14.dp),
             color = FaultCrimson,
             modifier = Modifier
+                .minimumInteractiveComponentSize()
                 .fillMaxWidth()
                 .height(40.dp)
                 .clickable(onClick = onTriggerTrafficStop)
@@ -1377,7 +1378,7 @@ private fun WatchTimewarpAuditFace(
                 },
                 enabled = undoStack.isNotEmpty(),
                 contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.weight(1f).height(30.dp).testTag("watch_tw_undo_btn")
+                modifier = Modifier.weight(1f).minimumInteractiveComponentSize().height(30.dp).testTag("watch_tw_undo_btn")
             ) {
                 Text("Undo", fontSize = 10.sp)
             }
@@ -1392,7 +1393,7 @@ private fun WatchTimewarpAuditFace(
                 },
                 enabled = redoStack.isNotEmpty(),
                 contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.weight(1f).height(30.dp).testTag("watch_tw_redo_btn")
+                modifier = Modifier.weight(1f).minimumInteractiveComponentSize().height(30.dp).testTag("watch_tw_redo_btn")
             ) {
                 Text("Redo", fontSize = 10.sp)
             }
@@ -1511,6 +1512,7 @@ private fun WatchActionChip(
         shape = RoundedCornerShape(12.dp),
         color = bg,
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .height(36.dp)
             .clickable(onClick = onClick)
     ) {

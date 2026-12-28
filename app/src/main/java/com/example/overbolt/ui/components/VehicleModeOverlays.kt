@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.prefs.OverBoltSettings
 import com.example.overbolt.sentry.*
 import com.example.overbolt.ui.screens.authenticatePrimaryPhoneStop
@@ -37,19 +38,18 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS — FULL-SCREEN CAR DASHBOARD OVERLAYS (SENTRY, PASSENGER CARE, TRAFFIC STOP)
+ * OVERBOLT OS - FULL-SCREEN CAR DASHBOARD OVERLAYS (SENTRY, PASSENGER CARE, TRAFFIC STOP)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * When projected onto a car's 10.2" center display (via AAWireless TWO+ / Android display
- * mirroring) or mounted on a dashboard phone holder, these three composables take over the
- * ENTIRE screen so passengers or people outside the car window can read large typography
- * and scan QR codes effortlessly:
- *   1. `SentryActivePlacardOverlay`  -> Car-On delivery/shopping deterrent + PIN disarm gate.
- *   2. `PassengerCareDashOverlay`    -> Giant cabin temp, battery %, custom note, and Guest DJ.
- *   3. `TrafficStopLockedOverlay`    -> High-contrast legal warning + scannable public stream
- *                                       QR link + `BackHandler(enabled = true)` lock so only
- *                                       Primary Phone biometric unlock can stop the recording!
+ * [L3 Basic] Shows large full-screen dashboard displays when Sentry, Passenger Care, or
+ * Traffic Stop Mode is active so anyone inside or outside the car can read them easily.
+ *
+ * [L2 Intermediate] Implements `SentryActivePlacardOverlay` (PIN-protected disarm),
+ * `PassengerCareDashOverlay` (climate + 4-stage Guest DJ QR flow), and `TrafficStopLockedOverlay`
+ * (legal warning + public livestream QR + live audio/segment strip).
+ *
+ * [L1 Advanced] Uses `BackHandler(enabled = true)` + `WindowInsets.safeDrawing` edge-to-edge
+ * lockdown and gates Traffic Stop dismissal through `authenticatePrimaryPhoneStop` BiometricPrompt.
  */
 @Composable
 fun SentryActivePlacardOverlay(
@@ -105,7 +105,7 @@ fun SentryActivePlacardOverlay(
             }
 
             Text(
-                text = "SENTRY MODE ACTIVE — RECORDING",
+                text = "SENTRY MODE ACTIVE - RECORDING",
                 style = MaterialTheme.typography.headlineLarge,
                 color = FaultCrimson,
                 fontWeight = FontWeight.ExtraBold,
@@ -300,7 +300,7 @@ fun PassengerCareDashOverlay(
                                     Icon(Icons.Default.MusicNote, contentDescription = "Connect Music", modifier = Modifier.size(26.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Text(
-                                        text = "YES — CONNECT MY PHONE FOR MUSIC",
+                                        text = "YES - CONNECT MY PHONE FOR MUSIC",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold
                                     )
@@ -331,7 +331,7 @@ fun PassengerCareDashOverlay(
                                     Image(bitmap = qrBmp, contentDescription = "Guest DJ QR Code", modifier = Modifier.size(180.dp))
                                 }
                                 Text(
-                                    text = "Scan the QR code with your phone camera to control the car speakers right away — nothing saved to your Bluetooth list!",
+                                    text = "Scan the QR code with your phone camera to control the car speakers right away - nothing saved to your Bluetooth list!",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = CockpitTextPrimary,
                                     textAlign = TextAlign.Center
@@ -369,7 +369,7 @@ fun PassengerCareDashOverlay(
                             ) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = "Connected")
                                 Spacer(Modifier.width(8.dp))
-                                Text("I'M CONNECTED — SHOW NOW PLAYING", fontWeight = FontWeight.ExtraBold)
+                                Text("I'M CONNECTED - SHOW NOW PLAYING", fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -461,7 +461,7 @@ fun PassengerCareDashOverlay(
                                     .height(54.dp)
                                     .testTag("care_overlay_driver_returned_btn")
                             ) {
-                                Text("DRIVER RETURNED — END GUEST MODE", fontWeight = FontWeight.Bold)
+                                Text("DRIVER RETURNED - END GUEST MODE", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -479,7 +479,7 @@ fun PassengerCareDashOverlay(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Text("WELCOME BACK — QUICK BLUETOOTH CLEANUP", style = MaterialTheme.typography.titleLarge, color = ArbitrageGold)
+                            Text("WELCOME BACK - QUICK BLUETOOTH CLEANUP", style = MaterialTheme.typography.titleLarge, color = ArbitrageGold)
                             Text(
                                 text = "On the guest's phone:\n1. Open Settings -> Bluetooth\n2. Tap the gear/info icon next to 'Chevrolet Bolt EV'\n3. Tap 'Forget This Device' so it won't auto-hijack car audio later.",
                                 style = MaterialTheme.typography.bodyLarge,
@@ -494,7 +494,7 @@ fun PassengerCareDashOverlay(
                                     .height(54.dp)
                                     .testTag("care_overlay_cleanup_done_btn")
                             ) {
-                                Text("Done — Return to OverBolt OS", fontWeight = FontWeight.Bold)
+                                Text("Done - Return to ${OverBoltBranding.appDisplayName}", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -526,7 +526,7 @@ fun TrafficStopLockedOverlay(
     val accent = if (isTest) BoltElectricCyan else FaultCrimson
     val bgTint = if (isTest) Color(0xFF071A24) else Color(0xFF1D0608)
 
-    // Consume hardware Back presses completely — cannot be dismissed from dash!
+    // Consume hardware Back presses completely - cannot be dismissed from dash!
     BackHandler(enabled = true) { }
 
     val displayUrl = settings.trafficStopPublicViewerUrl.trim()
@@ -562,7 +562,7 @@ fun TrafficStopLockedOverlay(
             ) {
                 Text(
                     text = if (isTest) {
-                        "TEST MODE — PRACTICE DRILL ONLY (NO EMERGENCY) • ${elapsedSeconds / 60}m ${elapsedSeconds % 60}s"
+                        "TEST MODE - PRACTICE DRILL ONLY (NO EMERGENCY) • ${elapsedSeconds / 60}m ${elapsedSeconds % 60}s"
                     } else {
                         "● LIVE MULTI-PLATFORM BROADCAST & AUDIO RECORDING • ${elapsedSeconds / 60}m ${elapsedSeconds % 60}s"
                     },
@@ -675,7 +675,7 @@ fun TrafficStopLockedOverlay(
             // When deployed as IN_CAR_SPARE_NODE (non-test), hide stop button completely!
             if (settings.deviceRole == "IN_CAR_SPARE_NODE" && !isTest) {
                 Text(
-                    text = "LOCKED TO PRIMARY PERSONAL PHONE — Broadcast can only be stopped from the owner's unlocked primary phone.",
+                    text = "LOCKED TO PRIMARY PERSONAL PHONE - Broadcast can only be stopped from the owner's unlocked primary phone.",
                     style = MaterialTheme.typography.labelMedium,
                     color = ThermalAmber,
                     textAlign = TextAlign.Center

@@ -29,11 +29,15 @@ import com.example.ui.theme.*
 
 /**
  * =========================================================================================
- * OVERBOLT OS — MAIN ACTIVITY & ADAPTIVE AUTOMOTIVE SHELL
+ * OVERBOLT OS - MAIN ACTIVITY & ADAPTIVE AUTOMOTIVE SHELL
  * =========================================================================================
  *
- * Extends FragmentActivity (subclass of ComponentActivity) so Jetpack BiometricPrompt can
- * verify the Primary Personal Phone owner before stopping Police Traffic Stop Mode.
+ * [L3 Basic] Hosts the main navigation shell and full-screen safety overlays across handheld
+ * portrait screens and wide dashboard displays.
+ * [L2 Intermediate] Extends `FragmentActivity` for Jetpack `BiometricPrompt` and adapts from a
+ * bottom `NavigationBar` (`< 600.dp`) to a side `NavigationRail` (`>= 600.dp`).
+ * [L1 Advanced] Collects `StateFlow` UI streams with `collectAsStateWithLifecycle()`, binds
+ * predictive `BackHandler` gates for modal overlays, and overlays optional amber photophobia tints.
  */
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

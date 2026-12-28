@@ -1,6 +1,6 @@
 /*
  * =========================================================================================
- * OVERBOLT OS — LILYGO T-SIM7670G-S3-STANDARD IN-CAR SENTRY & ZERO-POWER FOB BRIDGE (v2.0)
+ * OVERBOLT OS - LILYGO T-SIM7670G-S3-STANDARD IN-CAR SENTRY & ZERO-POWER FOB BRIDGE (v2.0)
  * =========================================================================================
  *
  * LOCKED-IN HARDWARE TARGET (DEFAULT = H802):
@@ -48,7 +48,7 @@
 #if defined(OVERBOLT_BOARD_TSIM7670G_S3_H802)
   // ---------------------------------------------------------------------------------------
   // LILYGO T-SIM7670G-S3-STANDARD (H802, N16R2: 16MB QSPI Flash, 2MB QSPI PSRAM)
-  // INTERNAL LTE CAT-1 MODEM & POWER PINS (STRICTLY RESERVED — NEVER REUSE!)
+  // INTERNAL LTE CAT-1 MODEM & POWER PINS (STRICTLY RESERVED - NEVER REUSE!)
   // Also reserved onboard: SD SPI (CS=10, MOSI/CLK/MISO), I2C (SDA/SCL).
   // ---------------------------------------------------------------------------------------
   constexpr int MODEM_TX_PIN            = 4;   // ESP32 TX -> SIM7670G RX
@@ -346,7 +346,7 @@ void triggerBoltRemoteClimateStart() {
 
   // Step 3: Immediately cut spare fob power rail (CH1) back to 0.0V (electrically dead!)
   cutAllFobChannelsToZero();
-  Serial.println("[OverBolt T-SIM7670G] Remote Start complete — spare fob returned to 0.0V dead state.");
+  Serial.println("[OverBolt T-SIM7670G] Remote Start complete - spare fob returned to 0.0V dead state.");
 }
 
 /**
@@ -563,7 +563,7 @@ void setup() {
     Serial.print("[OverBolt T-SIM7670G] Connected to Zero-Cost Wi-Fi! IP: ");
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("[OverBolt T-SIM7670G] Away from Home/Work Wi-Fi — 1NCE SIM7670G LTE Cat-1 telemetry standby (HTTP server armed for auto-reconnect).");
+    Serial.println("[OverBolt T-SIM7670G] Away from Home/Work Wi-Fi - 1NCE SIM7670G LTE Cat-1 telemetry standby (HTTP server armed for auto-reconnect).");
   }
 }
 

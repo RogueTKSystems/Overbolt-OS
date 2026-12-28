@@ -1,4 +1,4 @@
-# OverBolt OS — LILYGO T-SIM7670G-S3-Standard (H802) Sentry & Zero-Power Fob Bridge
+# OverBolt OS - LILYGO T-SIM7670G-S3-Standard (H802) Sentry & Zero-Power Fob Bridge
 
 Open-source Arduino/ESP32-S3 firmware enabling zero-subscription Wi-Fi-first (with 1NCE LTE Cat-1 fallback via SIM7670G) remote climate pre-heating, zero-power spare key-fob isolation, Lost-Key Loaner Mode, 2-Cycle Blizzard Defrost, and IIWEY N5 dashcam Wi-Fi wake triggers for the **2021 Chevrolet Bolt EV**.
 
@@ -10,7 +10,7 @@ Open-source Arduino/ESP32-S3 firmware enabling zero-subscription Wi-Fi-first (wi
 
 | ESP32-S3 GPIO | Function | Hardware Isolation / Notes |
 | :--- | :--- | :--- |
-| **GPIO 4, 5, 6, 7, 8, 42, 46** | **RESERVED** Internal SIM7670G LTE Cat-1 + Power | `TX=4`, `RX=5`, `RI=6`, `DTR=7`, `BAT_ADC=8`, `TPS63020_PS=42` (`HIGH`!), `PWRKEY=46` (`>= 1000ms` pulse) — **never reuse!** |
+| **GPIO 4, 5, 6, 7, 8, 42, 46** | **RESERVED** Internal SIM7670G LTE Cat-1 + Power | `TX=4`, `RX=5`, `RI=6`, `DTR=7`, `BAT_ADC=8`, `TPS63020_PS=42` (`HIGH`!), `PWRKEY=46` (`>= 1000ms` pulse) - **never reuse!** |
 | **GPIO 15** | Spare Bolt Key Fob `+3.3V` Power Rail (`CH1`) | Direct RF-safe power feed to HYQ4AA `(+)`, defaults `0.0V LOW` with `4.5s` watchdog cap (`25s` loaner window) |
 | **GPIO 16** | Spare Bolt Key Fob `LOCK` (`CH2`) | HY-M154 IN2 → PC817 optocoupler across `LOCK` pad |
 | **GPIO 35** | Spare Bolt Key Fob `REMOTE START` (`CH3`) | HY-M154 IN3 → PC817 optocoupler across `START` pad (free on QSPI N16R2 without camera) |
@@ -29,7 +29,7 @@ Open-source Arduino/ESP32-S3 firmware enabling zero-subscription Wi-Fi-first (wi
    ```
    Edit `firmware/secrets.h` (which is gitignored) and fill in:
    - `HOME_WIFI_SSID` / `HOME_WIFI_PASS` (and optional `WORK_WIFI_SSID` / `WORK_WIFI_PASS`)
-   - `OVERBOLT_API_TOKEN` — generate a random 24+ character secret (e.g., `openssl rand -hex 24`).
+   - `OVERBOLT_API_TOKEN` - generate a random 24+ character secret (e.g., `openssl rand -hex 24`).
 2. **Flash via Arduino IDE (or PlatformIO):**
    - Select board **ESP32S3 Dev Module** (`Flash Mode: QIO 80MHz`, `PSRAM: QSPI PSRAM` for N16R2 H802, `USB CDC On Boot: Enabled`).
    - Open `firmware/OverBolt_ESP32S3_SentryBridge.ino` and upload.

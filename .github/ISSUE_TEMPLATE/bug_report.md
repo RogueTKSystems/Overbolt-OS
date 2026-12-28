@@ -23,5 +23,5 @@ A clear description of what happened and what you expected to happen.
 2. Tap '...'
 3. Observe error
 
-## Logs / Screenshots (Sanitized — remove Wi-Fi passwords, emails, or ABRP tokens!)
+## Logs / Screenshots (Sanitized - remove Wi-Fi passwords, emails, or ABRP tokens!)
 Paste any relevant logcat or serial output here.

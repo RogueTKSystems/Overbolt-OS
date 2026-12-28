@@ -18,20 +18,18 @@ import kotlin.math.max
 
 /**
  * =========================================================================================
- * OVERBOLT OS — MEMORY-SAFE STREAMING TIMELINE.JSON & CSV BACKFILL ENGINE
+ * OVERBOLT OS - MEMORY-SAFE STREAMING TIMELINE.JSON & CSV BACKFILL ENGINE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Your Google Timeline JSON export is ~2.7 million tokens (tens of megabytes of text!).
- * If a naive app tried to read the whole file into a single String in RAM, it could crash
- * with an OutOfMemoryError.
+ * [L3 Basic] Imports huge Google Maps Timeline exports and charging CSV spreadsheets without
+ * running out of memory on your phone.
  *
- * Instead, Android's `JsonReader` reads the file like a conveyor belt—one JSON token at a
- * time from disk—so your OnePlus 13 can chew through 100MB+ of Google Maps history in ~2
- * seconds using almost zero RAM! Supports BOTH:
- *   1. Modern on-device Android `semanticSegments` format
- *   2. Legacy Google Takeout `timelineObjects` (`activitySegment`) format
- * Plus CSV imports from ChargePoint, NeoCharge, and ABRP!
+ * [L2 Intermediate] Streams `semanticSegments` and legacy Takeout `timelineObjects` exports token
+ * by token using `android.util.JsonReader`, alongside ChargePoint, NeoCharge, and ABRP CSVs.
+ *
+ * [L1 Advanced] Prevents OOM allocations on 100+ MB timelines via forward-only `JsonReader`
+ * state machines on `Dispatchers.IO` and feeds imported energy/drives directly into the FIFO
+ * tax arbitrage model.
  */
 class StreamingTimelineAndAbrpImporter(
     private val context: Context,
@@ -312,7 +310,7 @@ class StreamingTimelineAndAbrpImporter(
             rawDistanceMiles = miles,
             verifiedDistanceMiles = miles,
             classification = TripClassification.PERSONAL,
-            businessPurposeNote = "Backfilled from Google Timeline — tap to classify for IRS Schedule C",
+            businessPurposeNote = "Backfilled from Google Timeline - tap to classify for IRS Schedule C",
             sourceType = sourceType,
             verificationStatus = VerificationStatus.UNVERIFIED,
             netKwhConsumed = estKwh,

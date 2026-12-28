@@ -16,7 +16,7 @@ SECTION A: EXACT HARDWARE GROUND TRUTH (MEMORIZE & VERIFY ON CAMERA)
 1. MICROCONTROLLER & LTE/GNSS BOARD (CANONICAL TARGET = H802):
    - Exact Board: LILYGO T-SIM7670G-S3-Standard (revision H802), powered by ESP32-S3-WROOM-1 (N16R2: 16 MB Quad-SPI Flash + 2 MB Quad-SPI PSRAM) and SIMCom SIM7670G LTE Cat-1 + GNSS modem.
    - Because N16R2 uses Quad-SPI (NOT Octal OPI) PSRAM and no camera module is plugged in, GPIO 15, 16, 21, 35, 36, 37, 38, 39, 40, 41, and 47 are officially free for general I/O.
-   - TWO USB-C PORTS WARNING: The board has TWO USB-C receptacles — `ESP-USB` and `Modem-USB`.
+   - TWO USB-C PORTS WARNING: The board has TWO USB-C receptacles - `ESP-USB` and `Modem-USB`.
      * Flashing firmware, Serial Monitor (`USB CDC On Boot: Enabled`, 115200 baud), normal USB power, and 18650 BMS wake-up MUST plug into `ESP-USB` with the physical side power slide switch turned ON!
      * Plugging into `Modem-USB` will NOT power/flash the ESP32-S3 or wake the battery circuit.
    - ANTENNAS & NANO-SIM RULES:
@@ -28,26 +28,26 @@ SECTION A: EXACT HARDWARE GROUND TRUTH (MEMORIZE & VERIFY ON CAMERA)
      * GPIO 6  = Modem Ring Indicator (RI)
      * GPIO 7  = Modem DTR (firmware drives LOW to wake)
      * GPIO 8  = Onboard 18650 Battery Voltage Divider ADC (`BOARD_BAT_ADC_PIN`, 2.0x 100k/100k divider)
-     * GPIO 42 = TPS63020 Buck-Boost Power-Save Pin (`MODEM_POWER_SAVE_PIN` — firmware drives HIGH so LTE bursts never brown out)
-     * GPIO 46 = Modem `PWRKEY` (firmware pulses HIGH for 1,100 ms; SIM7670G is LTE Cat-1 — NEVER use SIM7080G `AT+CMNB` commands)
+     * GPIO 42 = TPS63020 Buck-Boost Power-Save Pin (`MODEM_POWER_SAVE_PIN` - firmware drives HIGH so LTE bursts never brown out)
+     * GPIO 46 = Modem `PWRKEY` (firmware pulses HIGH for 1,100 ms; SIM7670G is LTE Cat-1 - NEVER use SIM7080G `AT+CMNB` commands)
      * Note: H802 does NOT have an I2C AXP2101 PMU (`OVERBOLT_HAS_AXP2101_PMU = 0`); it uses TPS63020 + GPIO 8 ADC software load-shedding below 3.30V.
 
 2. EXACT PIN-BY-PIN WIRING MAP (H802 -> HILETGO 4-CH PC817 -> HYQ4AA BOLT KEY FOB):
    - OPTOCOUPLER BOARD: HiLetgo / HY-M154 4-Channel PC817 Optocoupler Isolation Module.
      * MANDATORY JUMPER REMOVAL: The board ships with 4 yellow 2-pin ground-link jumper caps (`J1, J2, J3, J4`). ALL FOUR YELLOW JUMPER CAPS MUST BE PULLED OFF AND KEPT OFF so the key fob button matrix stays electrically floating! Verify all 4 bare 2-pin headers on camera.
      * WHY CH1 IS BYPASSED: Each HiLetgo PC817 channel has a `3.0 kOhm` series resistor on its output. Passing key-fob power through `3.0 kOhm` collapses voltage during 15-25 mA 315 MHz RF bursts. Therefore, HiLetgo CH1 is NOT used for fob power!
-   - WIRE 1 (RED — DIRECT ZERO-POWER FOB +3.3V RAIL):
+   - WIRE 1 (RED - DIRECT ZERO-POWER FOB +3.3V RAIL):
      * `LILYGO GPIO 15` ---> Direct to Keylessbest HYQ4AA Key Fob `(+)` battery pad (CR2032 coin cell REMOVED!).
      * Add a `10 kOhm` pull-down resistor between `GPIO 15` and `GND` so the fob rail stays locked at `0.00V` during ESP32 reset/flashing, plus an optional `10 uF` decoupling capacitor across fob `(+)` and `(-)`.
-   - WIRE 2 (BLACK — COMMON INPUT GROUND & FOB NEGATIVE):
+   - WIRE 2 (BLACK - COMMON INPUT GROUND & FOB NEGATIVE):
      * `LILYGO GND` ---> Key Fob `(-)` battery pad AND HiLetgo input header `G`.
-   - WIRE 3 (YELLOW — LOCK BUTTON):
+   - WIRE 3 (YELLOW - LOCK BUTTON):
      * `LILYGO GPIO 16` ---> HiLetgo `IN2` ---> Isolated `V2 (+)` / `G2 (-)` ---> Key Fob **LOCK** button pads.
-   - WIRE 4 (GREEN — REMOTE START BUTTON):
+   - WIRE 4 (GREEN - REMOTE START BUTTON):
      * `LILYGO GPIO 35` ---> HiLetgo `IN3` ---> Isolated `V3 (+)` / `G3 (-)` ---> Key Fob **REMOTE START** (circular arrow) pads.
-   - WIRE 5 (BLUE — UNLOCK BUTTON):
+   - WIRE 5 (BLUE - UNLOCK BUTTON):
      * `LILYGO GPIO 36` ---> HiLetgo `IN4` ---> Isolated `V4 (+)` / `G4 (-)` ---> Key Fob **UNLOCK** pads.
-   - WIRE 6 (PURPLE / WHITE — OPTIONAL IIWEY N5 WI-FI WAKE):
+   - WIRE 6 (PURPLE / WHITE - OPTIONAL IIWEY N5 WI-FI WAKE):
      * `LILYGO GPIO 38` ---> Spare isolated PC817 channel ---> IIWEY N5 Wi-Fi toggle button pads (2,500 ms pulse; verify `38` on H802 header silkscreen first; safe alternates: `21, 37, 39, 40, 47`).
 
 3. CRITICAL PC817 PHOTOTRANSISTOR POLARITY ON KEY FOB BUTTON PADS:
@@ -63,7 +63,7 @@ SECTION A: EXACT HARDWARE GROUND TRUTH (MEMORIZE & VERIFY ON CAMERA)
 5. BACKUP BATTERY, OBD-II & CABIN SAFETY RULES (2021 CHEVROLET BOLT EV):
    - MOLICEL INR-18650-P30B (30A high-drain cell): Never insert backwards! Insert ONLY at Stage 5 after USB multimeter checks pass.
    - HIGH-VOLTAGE NO-GO ZONE: Never touch ORANGE `350V-400V` EV cables. OverBolt uses only the driver knee-bolster J1962 OBD-II port and standard 12V cabin USB/fuse accessory power.
-   - A-PILLAR SIDE-CURTAIN AIRBAG SAFETY: Tuck dash-cam/USB cables BEHIND the A-pillar airbag tether along the metal frame — NEVER across the front of the airbag deployment seam.
+   - A-PILLAR SIDE-CURTAIN AIRBAG SAFETY: Tuck dash-cam/USB cables BEHIND the A-pillar airbag tether along the metal frame - NEVER across the front of the airbag deployment seam.
    - 12V AGM SLEEP GUARD: Pair Vgate iCar Pro 2S `Android-Vlink` (Classic SPP, PIN `1234`) in Android Bluetooth Settings. OverBolt sleeps CAN polling below `12.85V` when parked & unplugged and rescues via ESP32 climate wake below `11.85V`.
 
 ================================================================================

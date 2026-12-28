@@ -9,21 +9,18 @@ import java.util.concurrent.TimeUnit
 
 /**
  * =========================================================================================
- * OVERBOLT OS — PLUGGABLE DASH CAM PROVIDER INTERFACE & COMMUNITY ADAPTERS
+ * OVERBOLT OS - PLUGGABLE DASH CAM PROVIDER INTERFACE & COMMUNITY ADAPTERS
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Different dash cam brands speak completely different Wi-Fi HTTP languages:
- *   - IIWEY N5 / VIOFO / Rexing (Novatek chipset) respond to `/?custom=1&cmd=3015` with XML.
- *   - BlackVue cameras respond to `/blackvue_vod.cgi` with plain-text lines (`n:/Record/...`).
- *   - DIY Raspberry Pi / ESP32-CAM / MotionEye servers expose custom HTTP paths or HTML indexes.
- *   - Many users won't have an external dash cam at all and just want to use their phone's lenses!
+ * [L3 Basic] Lets Dash Cam Studio talk to IIWEY/Novatek, BlackVue, custom Wi-Fi cameras, or
+ * just your phone's built-in cameras through one unified interface.
  *
- * Instead of hardcoding IIWEY N5 everywhere, OverBolt OS uses this single `DashCamProvider`
- * interface. If you fork this repository to add Thinkware, Garmin, Nextbase, or an RTSP cam:
- *   1. Create one small class implementing `DashCamProvider`.
- *   2. Add it to `DashCamProviderRegistry.resolve(...)` below.
- *   3. Everything in Dash Cam Studio, Sentry Mode, and Traffic Stop Mode will work automatically!
+ * [L2 Intermediate] Implements `DashCamProvider` for Novatek XML, BlackVue `/blackvue_vod.cgi`,
+ * generic HTML/XML/JSON regex URL discovery, and CameraX-only operation, dispatched via
+ * `DashCamProviderRegistry`.
+ *
+ * [L1 Advanced] Isolates vendor-specific HTTP transport timeouts and clip-index parsers from
+ * `OverBoltViewModel`, allowing new camera protocols to be registered in a single `when` branch.
  */
 interface DashCamProvider {
     val driverType: DashCamDriverType
@@ -116,7 +113,7 @@ class BlackVueDashCamProvider : DashCamProvider {
 
                 IiweyDashCamClient.DashCamConnectionStatus(
                     reachable = true,
-                    message = "Connected to ${profile.dashCamLabel} (BlackVue HTTP) — found ${files.size} clips.",
+                    message = "Connected to ${profile.dashCamLabel} (BlackVue HTTP) - found ${files.size} clips.",
                     discoveredFiles = files
                 )
             }
@@ -191,7 +188,7 @@ class GenericHttpDashCamProvider : DashCamProvider {
 
                 IiweyDashCamClient.DashCamConnectionStatus(
                     reachable = true,
-                    message = "Connected to ${profile.dashCamLabel} ($cleanBase$listPath) — discovered ${files.size} video files.",
+                    message = "Connected to ${profile.dashCamLabel} ($cleanBase$listPath) - discovered ${files.size} video files.",
                     discoveredFiles = files
                 )
             }
@@ -229,7 +226,7 @@ class PhoneCameraOnlyDashCamProvider : DashCamProvider {
     ): IiweyDashCamClient.DashCamConnectionStatus {
         return IiweyDashCamClient.DashCamConnectionStatus(
             reachable = true,
-            message = "Phone-Camera-Only profile active — Sentry Mode & Traffic Stop use this Android device's CameraX lenses directly (no external dash cam required).",
+            message = "Phone-Camera-Only profile active - Sentry Mode & Traffic Stop use this Android device's CameraX lenses directly (no external dash cam required).",
             discoveredFiles = emptyList()
         )
     }

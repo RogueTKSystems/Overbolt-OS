@@ -44,16 +44,15 @@ import java.util.Locale
  * DEDICATED SCREEN: ADAPTIVE SENTRY MODE & GLOBAL HIGH-BANDWIDTH DATA MODE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * This Jetpack Compose screen gives you one control center for:
- *   1. Global Data Mode (Wi-Fi-First Conservative vs. Unlimited SIM Priority Cap e.g. Mint Mobile).
- *   2. Adaptive Device Role (Primary Phone vs. In-Car Spare Node vs. Auto-Adaptive).
- *   3. Live CameraX Preview embedded inside Compose using `AndroidView { PreviewView(ctx) }`
- *      strictly after requesting the runtime `CAMERA` permission via `ActivityResultContracts`.
- *   4. False-Positive Shield (Trusted BLE devices + one-tap 10m/30m Family Pass for your daughter).
- *   5. Zero-Power Key Fob Hardware Lockout (controls the ESP32-S3 MOSFET power rail so a spare
- *      key hidden in the car cannot start the car unless explicitly energized).
- *   6. Local Room Outbox & Event Log (shows queued Wi-Fi snapshots vs. instant emergency alerts).
+ * [L3 Basic] One control center for arming Sentry Mode, granting timed Family Passes so
+ * passengers do not trigger motion alerts, and viewing recorded vehicle perimeter events.
+ *
+ * [L2 Intermediate] Configures Global High-Bandwidth SIM priority caps, embeds a live CameraX
+ * preview via `AndroidView`, manages trusted BLE allowlists, and enforces the 42C Qi thermal guard.
+ *
+ * [L1 Advanced] Coordinates `OverBoltSecurityCoordinator`, `SentryBandwidthController`, runtime
+ * `CAMERA`/`ACCESS_FINE_LOCATION` permission launchers, ESP32-S3 0V key-fob lockout rails, and
+ * Room Wi-Fi outbox flushing without leaking secrets.
  */
 @Composable
 fun SentryModeScreen(
@@ -88,7 +87,7 @@ fun SentryModeScreen(
             coord.bindCamera(lifecycleOwner, null, useFront = false)
             viewModel.postStatus("CameraX bound for Adaptive Sentry Mode.")
         } else {
-            viewModel.postStatus("Camera permission denied — Sentry continues in ESP32-S3 + Sensor mode.")
+            viewModel.postStatus("Camera permission denied; Sentry continues in ESP32-S3 + Sensor mode.")
         }
     }
 
@@ -194,9 +193,9 @@ fun SentryModeScreen(
                             )
                             Text(
                                 text = if (settings.highBandwidthModeEnabled)
-                                    "Unlimited SIM Active (e.g., Mint Mobile) — Live View/Listen & continuous cellular sync unlocked"
+                                    "Unlimited SIM Active (e.g., Mint Mobile): Live View/Listen & continuous cellular sync unlocked"
                                 else
-                                    "Wi-Fi-First Mode — routine media waits for Wi-Fi; Theft & Traffic Stop still override cellular",
+                                    "Wi-Fi-First Mode: routine media waits for Wi-Fi; Theft & Traffic Stop still override cellular",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = CockpitTextSecondary
                             )
@@ -445,7 +444,7 @@ fun SentryModeScreen(
                         color = CockpitTextSecondary
                     )
 
-                    // Wireless Charging Thermal Guard (42°C) — built for spare in-car phones like OnePlus 9 Pro on 10W-15W MagSafe/Qi pads
+                    // Wireless Charging Thermal Guard (42C) for spare in-car phones on 10W-15W MagSafe/Qi pads
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -497,9 +496,9 @@ fun SentryModeScreen(
                             Text("FAMILY PASS & FALSE-POSITIVE SHIELD", style = MaterialTheme.typography.labelLarge, color = BoltElectricCyan)
                             Text(
                                 text = if (familyPassMin > 0)
-                                    "Family Pass ACTIVE (${familyPassMin}m left) — motion paused; car-moving theft alarm stays armed"
+                                    "Family Pass ACTIVE (${familyPassMin}m left): motion paused; car-moving theft alarm stays armed"
                                 else
-                                    "Tap before sending your daughter or returning to the car so motion alerts pause cleanly",
+                                    "Tap before sending your passenger or returning to the car so motion alerts pause cleanly",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = CockpitTextSecondary
                             )
@@ -603,7 +602,7 @@ fun SentryModeScreen(
                             )
                             Text(
                                 text = if (settings.fobHardLockoutActive)
-                                    "HARD-LOCKOUT ACTIVE — ESP32-S3 refuses to energize fob power rail until you clear it."
+                                    "HARD-LOCKOUT ACTIVE: ESP32-S3 refuses to energize fob power rail until you clear it."
                                 else
                                     "Spare fob CR2032 removed -> 0V dead 99.99% of time (energizes 5s ONLY on authenticated Remote Start).",
                                 style = MaterialTheme.typography.bodySmall,
@@ -756,7 +755,7 @@ fun SentryModeScreen(
                 FilledTonalButton(
                     onClick = { coord.flushWifiOutboxNow() },
                     modifier = Modifier
-                        .height(44.dp)
+                        .height(48.dp)
                         .testTag("flush_sentry_outbox_btn")
                 ) {
                     Icon(Icons.Default.CloudUpload, contentDescription = "Sync Outbox", modifier = Modifier.size(16.dp))

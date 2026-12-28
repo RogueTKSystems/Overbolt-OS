@@ -124,8 +124,19 @@ data class AutoTripLiveState(
 
 /**
  * =========================================================================================
- * OVERBOLT OS — LOW-POWER BACKGROUND GEOFENCE & BLUETOOTH AUTO-TRIP COORDINATOR
+ * OVERBOLT OS - LOW-POWER BACKGROUND GEOFENCE & BLUETOOTH AUTO-TRIP COORDINATOR
  * =========================================================================================
+ *
+ * [L3 Basic] Automatically starts and stops trip mileage logging when you get in or out of
+ * your car without wasting phone battery while parked.
+ *
+ * [L2 Intermediate] Runs in four phases (`DISABLED`, `LOW_POWER_STANDBY`, `ACTIVE_RECORDING`,
+ * `GRACE_DEBOUNCE`), listening passively to Bluetooth ACL and coarse location before promoting
+ * to high-accuracy GPS (`5s` / `15m`) only while moving and merging quick stops within `gracePeriodMinutes`.
+ *
+ * [L1 Advanced] Coordinates Android `BroadcastReceiver` Bluetooth ACL hooks, multi-provider
+ * `LocationManager` listeners, geofence entry/departure hysteresis (`WORK`, `OVERNIGHT_HOME`),
+ * Watch bridge `T0`/`T1` shift arming, and OBD-II mileage reconciliation while preserving the 12.85V Parked Sleep Guard.
  *
  * Engineered to consume near-zero battery while parked:
  * 1. **Standby Mode (`LOW_POWER_STANDBY`):**
@@ -656,7 +667,7 @@ class AutoTripAndGeofenceCoordinator(
         if (_state.value.phase != AutoTripDaemonPhase.ACTIVE_RECORDING) return
         val graceMinutes = settingsProvider().gracePeriodMinutes.coerceIn(1, 30)
         val totalSeconds = graceMinutes * 60
-        OverBoltDebugLogger.log("AUTO-TRIP", "GRACE_START", "$reason — waiting ${graceMinutes}m debounce")
+        OverBoltDebugLogger.log("AUTO-TRIP", "GRACE_START", "$reason - waiting ${graceMinutes}m debounce")
 
         graceCountdownJob?.cancel()
         graceCountdownJob = scope.launch {

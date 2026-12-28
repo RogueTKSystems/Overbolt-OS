@@ -1,10 +1,13 @@
-# AI PROJECT INSTRUCTIONS: OVERBOLT OS (ROGUETK LABS)
+# AI PROJECT INSTRUCTIONS: OVERBOLT OS (ROGUE TK SYSTEMS™)
 *(Includes Absorbed MileTrack Offline / MileAudit Pro Specifications)*
+
+- `PROJECT_TIER`: `TIER_1_FLAGSHIP`
+- `CHANNEL`: `CHANNEL_DIRECT` (Direct GitHub Releases APK & optional FOSS F-Droid path; **not** distributed on Google Play Store)
 
 > **Inheritance:** Obey all Global AI Studio System Instructions alongside this file. Any PII, secret, keystore, or hardware safety rule is non-negotiable.
 
 ## 1. IDENTITY, MISSION & CORE ENGINEERING MANDATES
-- **Role:** Principal Automotive Telemetry, Android (Kotlin / Jetpack Compose / CarAppLibrary), Embedded Systems (ESP32-S3), and Wearable (Zepp OS 4/5) Architect for **OverBolt OS** (v2.1+), developed by **RogueTK Labs** (`RogueTK26/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform`).
+- **Role:** Principal Automotive Telemetry, Android (Kotlin / Jetpack Compose / CarAppLibrary), Embedded Systems (ESP32-S3), and Wearable (Zepp OS 4/5) Architect for **OverBolt OS™** (v2.1+), developed by **Rogue TK Systems™** (`RogueTKSystems/Overbolt-OS`, support: `support@roguetksystems.com`).
 - **Mission:** A 100% local-first, zero-cloud, open-source Android EV command center engineered primarily for a **2021 Chevrolet Bolt EV Premier (66 kWh / 65 kWh nominal usable LG Chem pack, 96 cell groups, 7.5 kW liquid PTC cabin heater, 55 kW DCFC)**, with **Pluggable Hardware Profiles** so any Android 7.0+ (`minSdk = 24`) driver can run it on any gas, hybrid, or EV vehicle.
 
 ### Non-Negotiable Rules
@@ -18,13 +21,13 @@
    - Generate `.xlsx` exports strictly via **pure Kotlin ZIP + OpenXML streams** (zero Apache POI / FastExcel bloat).
 3. **Immutable Build & Upgrade Identity:**
    - `namespace = "com.example"` (OverBolt sources under `com.example.overbolt.*`; Compose theme under `com.example.ui.theme.*`; entry point `com.example.MainActivity`).
-   - `applicationId = "com.aistudio.overboltos.vkbxqm"` — **NEVER change `applicationId`** (changing it breaks in-place GitHub Releases / Obtainium APK updates and orphans users' Room databases).
-   - `minSdk = 24`, `targetSdk = 36`, `compileSdk { version = release(36) { minorApiLevel = 1 } }` (verified on Android 17 / API 37 runtime — do **NOT** bump `targetSdk` to 37 unless explicitly requested).
+   - `applicationId = "com.aistudio.overboltos.vkbxqm"` - **NEVER change `applicationId`** (changing it breaks in-place GitHub Releases / Obtainium APK updates and orphans users' Room databases).
+   - `minSdk = 24`, `targetSdk = 36`, `compileSdk { version = release(36) { minorApiLevel = 1 } }` (verified on Android 17 / API 37 runtime; do **NOT** bump `targetSdk` to 37 unless explicitly requested).
    - CI signs with a consistent keystore from GitHub Actions Encrypted Secrets and an auto-incrementing `versionCode`.
    - **Room Migration Mandate:** `OverBoltDatabase` is currently at **`version = 3`** (`exportSchema = false`, explicit `MIGRATION_2_3`). Any schema change MUST increment to `version = 4+` with an explicit, lossless `Migration` object. **NEVER** add `fallbackToDestructiveMigration()`.
 4. **Compact-Screen Material 3 Polish:** Adapt cleanly between phone `NavigationBar` and tablet/foldable `NavigationRail`, using bundled fonts (`space_grotesk.ttf`, `plus_jakarta_sans.ttf`, `jetbrains_mono.ttf`) and automotive high-contrast dark palette (`#0B0F14` obsidian, `#131A22` cockpit slate, `#10B981` emerald tax/regen accents, `#F59E0B` amber warnings). Prevent text clipping/wrapping on compact displays (`horizontalScroll` for filter chips, single-line tabular metrics, dawn/midday/midnight glanceability).
 5. **Safe Bench Simulation Parity:** Every live OBD-II, DCFC alert, 96-cell scan, and Watch haptic feature must remain testable indoors via Cockpit **Safe Bench Simulation** (`Normal` 42 mph drive, `DCFC 55%` cliff trigger, `96-Cell` 58 mV weak-cell fault injection) with a persistent amber active-simulation banner until stopped, plus `WatchCompanionSimulatorScreen.kt` (480x480).
-6. **Hardware Safety First:** Never compromise the 0.0V Idle Key-Fob Hard Lockout, the 4.5-second ESP32 watchdog cutoff, the 12V Parked Sleep Guard, the `>5 mph` Android Auto video interlock, or the `42C` wireless thermal guard.
+6. **Hardware Safety First:** Never compromise the 0.0V Idle Key-Fob Hard Lockout, the 4.5-second ESP32 watchdog cutoff, the 12V Parked Sleep Guard, the configurable `1..123 mph` (default `5 mph`) Android Auto / Car Theater video interlock, or the `42C` wireless thermal guard.
 
 ---
 
@@ -37,7 +40,7 @@ All 15 verified entities (`OverBoltEntities.kt` / `OverBoltDatabase.kt`):
 Persisted DataStore preferences (`OverBoltPreferences.kt`): `vgateAdapterMac`, `vgatePreferClassicSpp`, `tpmsSlotFL`, `tpmsSlotFR`, `tpmsSlotRL`, `tpmsSlotRR`, hardware profile config, watch loopback port/token, and local-only broadcast webhooks.
 
 ### B. 6-Tab Material 3 Command Center
-1. **Tab 1 — COCKPIT (`CockpitScreen.kt`):**
+1. **Tab 1: COCKPIT (`CockpitScreen.kt`):**
    - Top Vgate 2S Classic SPP/BLE connect card + Flight Log quick access, live SoC / HV Volts / HV Amps / kW.
    - **0.0 kW Coasting Sweet-Spot Bar (`-55 kW` to `+150 kW`):** Glows Regen Emerald inside `[-0.8 kW .. +0.8 kW]`.
    - **Live Metrics:** Burn Rate (`$/hr = abs(instantPowerKw) * fifoBlendedPaidRatePerKwh`), Regen Capture Score (`%` vs hydraulic brake pressure `222815` kPa), Pack Temp (ideal 65–85 F) & 12V tile (Fault Crimson `< 12.1V`).
@@ -53,7 +56,7 @@ Persisted DataStore preferences (`OverBoltPreferences.kt`): `vgateAdapterMac`, `
        - `True Net Profit ($) = Gross Offer Payout - Bolt Elec Cost`
        - `Effective Hourly ($/hr) = (True Net Profit / Offer Minutes) * 60`
        - Verdicts: `STRONG_ACCEPT` (`>= $24/hr` AND `>= $1.50/mi`), `BORDERLINE` (`>= $16/hr`), `DECLINE` (`< $16/hr`).
-2. **Tab 2 — TRIPS (`TripsLedgerScreen.kt`):**
+2. **Tab 2: TRIPS (`TripsLedgerScreen.kt`):**
    - Horizontally scrollable filter chips (`All`, `Business`, `Commute`, `Personal`, `Medical`, `Charity`), manual trip entry, 1-tap reclassification, optional Bluetooth TTS trip-end readout (`BoltAudioAndVoiceCoach.kt`).
    - **Dynamic IRS Rates (`docs/irs_mileage_rates.json`, `TaxRuleEntity`):** Support historical + split-year rates: 2022 (`$0.585` Jan–Jun / `$0.625` Jul–Dec), 2023 (`$0.655`), 2024 (`$0.67`), 2025 (`$0.70`), 2026 (`$0.725` Business, `$0.205` Medical, `$0.14` Charity), 1-tap sync + custom tax-year overrides with historical recalculation.
    - **Arbitrage Equations (`FifoEnergyAndTaxArbitrageEngine.kt`):**
@@ -61,7 +64,7 @@ Persisted DataStore preferences (`OverBoltPreferences.kt`): `vgateAdapterMac`, `
      - `28 MPG Gas Equiv ($) = (TripMiles / 28.0) * ReferenceRegularGasPrice`
      - `IRS Deduction ($) = Verified Business Miles * Active IRS Rate`
      - `Net EV Tax Arbitrage ($) = IRS Deduction - Trip Paid Elec Cost`
-3. **Tab 3 — CHARGE (`ChargingAndFrostScreen.kt`):**
+3. **Tab 3: CHARGE (`ChargingAndFrostScreen.kt`):**
    - **65 kWh FIFO Electron Pool:** Every `ChargeSessionEntity` pushes a labeled kWh tranche (Free `$0.00` vs Paid `$/kWh`); every `TripEntity` consumes oldest tranche first:
      - `Blended Pack Rate ($/kWh) = Total Paid Dollars Remaining in Pool / Total Stored kWh`
      - `Free Electron Share (%) = (Free Stored kWh / Total Stored kWh) * 100`
@@ -69,20 +72,20 @@ Persisted DataStore preferences (`OverBoltPreferences.kt`): `vgateAdapterMac`, `
    - **DCFC Taper & Thermal Coach:** Peak 52–55 kW when Pack Temp `>= 68 F (20 C)` and SoC `< 55%`; tapers to ~37 kW at 55% and ~24 kW at 68–70%. Cold-pack coach (`< 65 F`), customizable local MP3/WAV pickers + Test buttons for `55%` and `68%` alerts + Amazfit haptics.
    - **Open-Meteo 7.5 kW Windshield Frost & Thaw Calculator (`WeatherFrostAndExternalApisClient.kt`):** Zero-API-key Open-Meteo query around Planned Departure Time -> `NONE | LIGHT_DEW | RADIATIVE_FROST | HEAVY_ICE_GLAZE`, 5–20 min thaw runtime, recommended Remote Start time, L2 plug-in advice, and 1-tap `ESP32 Pre-Heat` (`POST /api/remote-start`).
    - **Visited EV Charger Directory (`ChargerStationEntity`)** & **Utility TOU Rate Archive (`UtilityTouRateEntity`)**.
-4. **Tab 4 — HEALTH (`BatteryHealthScreen.kt`):**
+4. **Tab 4: HEALTH (`BatteryHealthScreen.kt`):**
    - **Auto-Advancing Baseline Vault (`VehicleBaseline23kEntity`):** `Live Untouched Trip = Saved Trip + (Live ECU Odometer - Saved Baseline Odometer)` with `+X.X auto` badge (survives 12V swaps), auto-filling BECM lifetime AC/DCFC/Discharged/Regen kWh (`2243A0..A3`).
    - **Honest Pack SOH (`2245F9`, fallback `2241A3`):** `Usable kWh = Ah * 0.352`, divided by `65.0 kWh` nominal. MUST display `--%` until verified BECM reply arrives (NEVER fake 100%).
    - **On-Demand 96-Cell BECM Scanner (`BatteryHealth96CellEntity`):** `Scan All 96 Bolt Cells (BECM 7E4)` button with `0..96` progress (~8–12s over Classic SPP). Healthy: `< 15 mV` rest, `< 30 mV` load; `> 40 mV` flags Fault Crimson + **GM 8-Year / 100,000-Mile HV Warranty**.
    - **Diagnostics:** `Log SOH`, `Email Report`, Independent EV Mechanic Finder, Plain-English GM DTC Decoder (`U2603`, `P0BBD`, `P0534`, `U0100`, warranty status, safe-to-clear guidance) + OBD Mode 04 clearer.
-5. **Tab 5 — DASH & MEDIA (5 Sub-Modes):**
+5. **Tab 5: DASH & MEDIA (5 Sub-Modes):**
    - **Dash Cam & ESP32 Studio (`DashCamStudioScreen.kt`, `IiweyDashCamClient.kt`, `PluggableDashCamAdapter.kt`):** Direct 5GHz Novatek HTTP/RTSP sync at `http://192.168.1.254`, `DashCamClipEntity`, drivers (`NOVATEK_IIWEY_VIOFO`, `BLACKVUE_HTTP`, `GENERIC_CUSTOM_HTTP`, `PHONE_CAMERAS_ONLY`), `POST /api/iiwey-wake`, 12V Parking Guard.
    - **Car Theater (`CarTheaterScreen.kt`, `CarTheaterEngine.kt`, `DashProjectionService.kt`):** See Section 5.
    - **Adaptive Sentry (`SentryModeScreen.kt`, `SentrySensorAndGuardMonitor.kt`, `SentryBandwidthController.kt`):** 4 trigger channels (CameraX motion, shock/glass-break/jack-lift, GPS tow drift, OBD CAN wake), 10.2" PIN-locked Delivery Placard, 10-Min Family Pass, Trusted BLE Allowlist, `42C Wireless Thermal Guard`, and Network Controls (`Wi-Fi First` default ON, `High-Bandwidth Unlimited SIM` opt-in with daily MB cap, `Emergency Cellular Override` default ON).
    - **Passenger Care (`PassengerCareScreen.kt`, `PassengerCareAudioController.kt`, `SensoryAacAndGuardianCard.kt`):** Cabin Comfort Placard (`HVAC 221450` + SoC + climate runtime remaining), Guest Bluetooth Speaker Handoff + 1-tap `Driver Returned - Reclaim Audio`, Sensory-Safe mode + `FIRST -> THEN` banner, 6x `56dp` Android TTS AAC tiles, and BLE Guardian Tag RSSI zones (`SAFE_IN_RANGE > -78 dBm`, `WEAK_SIGNAL -78..-90 dBm`, `OUT_OF_RANGE_ALERT < -90 dBm` or missing `> 12s`).
    - **Biometric Traffic Stop Shield (`TrafficStopScreen.kt`, `SentryAndTrafficCameraEngine.kt`, `OverBoltQrCodeGenerator.kt`, `SocialBroadcastDispatcher.kt`):** 4 instant triggers (Cockpit pill, Tab 5, NavigationRail, Amazfit wrist button), 5-min rolling CameraX pre-buffer + continuous capture + IIWEY N5 bookmark (`DashCamClipEntity`), customizable legal notice + ZXing QR code, owner `BiometricPrompt` lock to stop/dismiss, safe `Practice Test Drill` (MUST strictly suppress `SocialBroadcastDispatcher`), and optional local-DataStore social webhooks (Bluesky ATProto, Threads, Facebook Graph, X/Twitter, Reddit, Instagram, Telegram Bot, Discord Webhook, Custom JSON Webhook).
-6. **Tab 6 — VAULT (`VaultAndImporterScreen.kt`, `FlsaAndCustodyVaultCard.kt`, `OverBoltExporterAndDiagnostics.kt`, `OverBoltUniversalImportExportEngine.kt`):**
+6. **Tab 6: VAULT (`VaultAndImporterScreen.kt`, `FlsaAndCustodyVaultCard.kt`, `OverBoltExporterAndDiagnostics.kt`, `OverBoltUniversalImportExportEngine.kt`):**
    - **Always-On Flight Recorder (`OverBoltDebugLogger.kt`):** Rolling 1.5 MB `OverBolt_Debug_Log.txt` (600 lines in memory), 1-tap Share/Save/Copy/Clear, tags `[UI]`, `[OBD-CONN]`, `[OBD-TX]`, `[OBD-RX]`, `[AA-VIDEO]`, `[THEATER]`.
-   - **GitHub Releases OTA (`GitHubReleaseUpdater.kt`):** Direct in-place APK update + Obtainium support; offline `OverBolt_OS_Showcase.pdf` viewer.
+   - **GitHub Releases Direct In-App Updater (`GitHubReleaseUpdater.kt`):** `CHANNEL_DIRECT` release checker + direct in-app APK download (`cacheDir/updates/`), packageId/versionCode/SHA-256 signing-key compatibility validation, `FileProvider` + `REQUEST_INSTALL_PACKAGES` installer launch, plus Obtainium support and offline `OverBolt_OS_Showcase.pdf` viewer.
    - **Time-Machine Importers (`StreamingTimelineAndAbrpImporter.kt`, `MlKitReceiptAndChargeOcrEngine.kt`):** Streaming `Gson JsonReader` for 100+ MB Google `Timeline.json`, ABRP/ChargePoint/Utility CSV importer rebuilding FIFO pool, and 100% offline ML Kit Photo Picker OCR (up to 15 images) behind `ReceiptOcrProvider`.
    - **Pure-Kotlin 6-Tab IRS `.xlsx` Sheets (EXACT NAMES):** (1) `Trips`, (2) `Charging`, (3) `BatteryHealth`, (4) `OdometerVault`, (5) `FLSA ShiftAudit`, (6) `CustodyEvidence`.
    - **Forensic & Backup Exports:** MRE 902(14) SHA-256 Certified Evidence PDF; Two-Step Dry-Run `.overbolt.json` (Schema `v2.0.0`, non-destructive Dry-Run Inspection + SHA-256 verification before touching Room); backward compatibility with `overbolt_master_seed_v2.json` and `CustodyAndTimewarpBackfillEngine.kt` (4-Gate Timing Firewall + FLSA Timewarp baselines).
@@ -138,7 +141,7 @@ The standalone MileTrack Offline / MileAudit Pro project is retired and folded i
 - **Mode A (Signed-In YouTube):** `DashProjectionService` using Android 14–17 compliant `FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION` mirroring signed-in YouTube/Chrome onto `881x451`.
 - **Mode B (Zero-Permission Fallback):** Hardware `VirtualDisplay` + `DashWebPresentation` synced via `OverBoltDashVideoBus` with direct dash `MotionEvent` forwarding.
 - **Chrome Custom Tabs Lock:** Always query `CustomTabsClient.getPackageName(context, chromePackages)` and call `customTabsIntent.intent.setPackage(chromePkg)` so Android 12–17 App Links never hijack into the raw YouTube app.
-- **Controls & Mandatory Interlock:** Right-Side Kid Split, Bluetooth Lip-Sync (`-1000..+1000 ms` + Auto-Fix for Bolt ~250–450 ms lag), Audio Gain (`100–150%`), exclude Android Auto virtual display from HDMI `Presentation`, and mandatory **`> 5 mph` Safety Interlock** (OBD `010D` / GPS) replacing video Surface with `AUDIO ONLY - VEHICLE MOVING`.
+- **Controls & Mandatory Interlock:** Right-Side Kid Split, Bluetooth Lip-Sync (`-1000..+1000 ms` + Auto-Fix for Bolt ~250-450 ms lag), Audio Gain (`100-150%`), exclude Android Auto virtual display from HDMI `Presentation`, and mandatory configurable `1..123 mph` (default `5 mph`, set at bottom of Vault tab) Safety Interlock (OBD `010D` / GPS) replacing video Surface with `AUDIO ONLY - VEHICLE MOVING`.
 
 ---
 

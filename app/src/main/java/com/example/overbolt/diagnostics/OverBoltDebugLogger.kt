@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.content.FileProvider
+import com.example.overbolt.config.OverBoltBranding
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,27 +17,20 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ALWAYS-ON FLIGHT RECORDER & DEBUG DIAGNOSTIC LOGGER
+ * OVERBOLT OS - ALWAYS-ON FLIGHT RECORDER & DEBUG DIAGNOSTIC LOGGER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF HOW THIS HELPS YOU DEBUG YOUR REAL CAR HARDWARE:
- * Whenever you press a button, scan for your Vgate iCar Pro 2S, send an OBD2 command to your
- * 2021 Chevrolet Bolt EV, open YouTube, or test Android Auto, OverBolt OS records a timestamped
- * entry both in memory (for instant on-screen viewing) AND in a persistent plain-text file
- * (`OverBolt_Debug_Log.txt`) inside the app's private files folder.
- *
- * With ONE TAP ("Share Debug Log"), Android's Share Sheet attaches that exact `.txt` file so
- * you can upload or paste it straight into chat and compare what the app *thought* happened
- * against what you saw in your car!
- *
- * PRIVACY & STORAGE SAFETY:
- *   - Automatically caps the log file at ~1.5 MB (trims oldest lines when exceeded) so it never
- *     eats up storage on your OnePlus 13.
- *   - Never logs passwords, OAuth tokens, or personal credentials.
+ * [L3 Basic] Records timestamped hardware, OBD2, and UI button events into a capped text log
+ * you can inspect in-app or share to troubleshoot car hardware issues.
+ * [L2 Intermediate] Thread-safe singleton writing synchronized lines to app-private storage
+ * (`filesDir/diagnostics/`) and exposing a 600-line `StateFlow` buffer.
+ * [L1 Advanced] Applies regex-based secret redaction (`sanitizeSensitiveData`) stripping bot
+ * tokens, webhooks, headers, and emails before persistence or FileProvider export.
  */
 object OverBoltDebugLogger {
 
-    private const val LOG_FILE_NAME = "OverBolt_Debug_Log.txt"
+    private val LOG_FILE_NAME: String
+        get() = "${OverBoltBranding.exportFilePrefix}Debug_Log.txt"
     private const val MAX_IN_MEMORY_LINES = 600
     private const val MAX_FILE_BYTES = 1_500_000L
 
@@ -72,7 +66,7 @@ object OverBoltDebugLogger {
             log(
                 category = "SESSION",
                 action = "APP_START",
-                outcome = "OverBolt OS started on ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})"
+                outcome = "${OverBoltBranding.appDisplayName} started on ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})"
             )
         }
     }
@@ -82,9 +76,9 @@ object OverBoltDebugLogger {
         Regex("""bot\d{5,}:[A-Za-z0-9_-]{12,}""", RegexOption.IGNORE_CASE) to "bot[REDACTED]",
         // Discord / Slack webhook URLs
         Regex("""https?://(discord(?:app)?\.com/api/webhooks|hooks\.slack\.com/services)/[^\s"']+""", RegexOption.IGNORE_CASE) to "[REDACTED_WEBHOOK_URL]",
-        // Bearer / OverBolt token headers
-        Regex("""(Authorization|X-OverBolt-Token|X-OverBolt-Watch-Token)\s*[:=]\s*[^\s,;]+""", RegexOption.IGNORE_CASE) to "$1=[REDACTED]",
+        // Bearer / OverBolt token headers (match Bearer <token> before Authorization header key)
         Regex("""Bearer\s+[A-Za-z0-9._~+/=-]{8,}""", RegexOption.IGNORE_CASE) to "Bearer [REDACTED]",
+        Regex("""(Authorization|X-OverBolt-Token|X-OverBolt-Watch-Token)\s*[:=]\s*[^\s,;]+""", RegexOption.IGNORE_CASE) to "$1=[REDACTED]",
         // Query parameters or key=value pairs for sensitive keys
         Regex("""\b(token|password|app_password|access_token|secret|api_key|webhookUrl)\s*[:=]\s*[^\s&"']+""", RegexOption.IGNORE_CASE) to "$1=[REDACTED]",
         // Personal email addresses
@@ -176,14 +170,14 @@ object OverBoltDebugLogger {
     fun copyFullLogToClipboard(context: Context): Int {
         val text = readFullLogText()
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        cm?.setPrimaryClip(ClipData.newPlainText("OverBolt Debug Log", text))
+        cm?.setPrimaryClip(ClipData.newPlainText("${OverBoltBranding.appDisplayName} Debug Log", text))
         log("UI_TAP", "COPY_DEBUG_LOG", "Copied ${text.length} chars to clipboard")
         return text.lines().size
     }
 
     /**
-     * Opens the standard Android Share Sheet attaching `OverBolt_Debug_Log.txt` via FileProvider
-     * so you can save it to Files, send to Telegram/Gmail/Drive, or upload directly to chat!
+     * Opens the standard Android Share Sheet attaching the sanitized diagnostic log via FileProvider
+     * so you can save it to Files or share it for troubleshooting.
      */
     fun shareLogFile(context: Context): Boolean {
         return runCatching {
@@ -196,12 +190,12 @@ object OverBoltDebugLogger {
             )
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "OverBolt OS Live Diagnostic Log")
+                putExtra(Intent.EXTRA_SUBJECT, "${OverBoltBranding.appDisplayName} Live Diagnostic Log")
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            val chooser = Intent.createChooser(intent, "Share OverBolt Debug Log (.txt)").apply {
+            val chooser = Intent.createChooser(intent, "Share ${OverBoltBranding.appDisplayName} Debug Log (.txt)").apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(chooser)

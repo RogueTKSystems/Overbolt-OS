@@ -1,7 +1,7 @@
 {
   "name": "overbolt-wrist-balance2",
   "version": "2.2.0",
-  "description": "OverBolt OS companion mini-program for Amazfit Balance 2 (Zepp OS 3/4/5) — live 2021 Bolt EV telemetry, DCFC 55%/68% cliff haptics, 1-tap IRS trip classifier & ESP32 remote pre-heat",
+  "description": "OverBolt OS companion mini-program for Amazfit Balance 2 (Zepp OS 3/4/5) - live 2021 Bolt EV telemetry, DCFC 55%/68% cliff haptics, 1-tap IRS trip classifier & ESP32 remote pre-heat",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "zeus dev",

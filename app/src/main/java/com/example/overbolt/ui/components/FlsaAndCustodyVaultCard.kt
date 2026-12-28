@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.domain.OverBoltDriverSafetyAndCareEngine
 import com.example.overbolt.ui.OverBoltViewModel
 import com.example.ui.theme.*
@@ -27,11 +28,12 @@ import java.util.Locale
  * FLSA PRE-SHIFT TIMEWARP AUDIT & PRIVATE OVERNIGHT CUSTODY VAULT (TRIPS SCREEN SECTION)
  * =========================================================================================
  *
- * Rendered at the bottom of the Trips screen (`TripsLedgerScreen.kt`) right alongside the
- * Watch Connectivity & Data Receipt block so daily commuting, workplace T0/T1/T2..T4 shift
- * audits, and overnight residence confirmations live together in one unified driver ledger.
- * Keeps all personal details strictly off GitHub by loading user wage rates from local DataStore
- * and private custody calendars from local JSON files via zero-permission Android SAF.
+ * [L3 Basic] Groups workplace shift timing audits, overnight custody logging, and full-vault
+ * JSON/PDF backups into modular cards at the bottom of the Trips and Vault screens.
+ * [L2 Intermediate] Binds Room StateFlows (`shiftAuditLogs`, `custodyYearSummaries`) and Android
+ * Storage Access Framework (`CreateDocument`/`OpenDocument`) launchers to ViewModel actions.
+ * [L1 Advanced] Enforces SHA-256 tamper-evident evidence formatting, 4-gate milestone checklists,
+ * and Schema v2.0.0 Dry-Run verification with `_preserved_future_data` / Silent Purge downgrade controls.
  */
 @Composable
 fun TripsTimewarpAndOvernightSection(
@@ -270,7 +272,7 @@ fun TripsTimewarpAndOvernightSection(
                     Text("Import Private JSON", maxLines = 1)
                 }
                 OutlinedButton(
-                    onClick = { custodyTemplateSaver.launch("OverBolt_PrivateCustody_Template.json") },
+                    onClick = { custodyTemplateSaver.launch("${OverBoltBranding.exportFilePrefix}PrivateCustody_Template.json") },
                     enabled = !isBusy,
                     modifier = Modifier.weight(0.9f).height(48.dp).testTag("export_custody_template_btn")
                 ) {
@@ -513,7 +515,7 @@ fun MasterBundleAndMrePdfCard(
         }
 
         Button(
-            onClick = { mre90214PdfSaver.launch("OverBolt_MRE90214_Certified_Exhibit.pdf") },
+            onClick = { mre90214PdfSaver.launch("${OverBoltBranding.exportFilePrefix}MRE90214_Certified_Exhibit.pdf") },
             enabled = !isBusy,
             colors = ButtonDefaults.buttonColors(containerColor = RegenEmerald, contentColor = CarbonObsidian),
             modifier = Modifier.fillMaxWidth().height(50.dp).testTag("export_mre90214_pdf_btn")
@@ -525,7 +527,7 @@ fun MasterBundleAndMrePdfCard(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-                onClick = { masterBundleExporter.launch("OverBolt_MasterVault_v2.overbolt.json") },
+                onClick = { masterBundleExporter.launch("${OverBoltBranding.exportFilePrefix}MasterVault_v2.overbolt.json") },
                 enabled = !isBusy,
                 modifier = Modifier.weight(1f).height(48.dp).testTag("export_v2_bundle_btn")
             ) {
@@ -541,6 +543,7 @@ fun MasterBundleAndMrePdfCard(
         }
 
         dryRunReport?.let { rep ->
+            var silentPurgeDraft by remember(rep) { mutableStateOf(false) }
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = ElevatedGunmetal,
@@ -561,12 +564,34 @@ fun MasterBundleAndMrePdfCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = CockpitTextPrimary
                     )
+                    if (rep.preservedFutureFieldCount > 0) {
+                        Text(
+                            text = "Forward-compat fields detected: ${rep.preservedFutureFieldCount} key(s) in _preserved_future_data (retained losslessly unless Silent Purge is checked).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BoltElectricCyan
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = silentPurgeDraft,
+                                onCheckedChange = { silentPurgeDraft = it },
+                                modifier = Modifier.testTag("silent_purge_unknown_fields_checkbox")
+                            )
+                            Text(
+                                text = "Silent Purge unknown/future schema fields on import",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ThermalAmber
+                            )
+                        }
+                    }
                     rep.warnings.take(3).forEach { w ->
                         Text("Warning: $w", style = MaterialTheme.typography.labelSmall, color = ThermalAmber)
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { viewModel.commitPendingMasterBundleImport() },
+                            onClick = { viewModel.commitPendingMasterBundleImport(silentPurge = silentPurgeDraft) },
                             enabled = rep.parsedBundle != null && !isBusy,
                             modifier = Modifier.weight(1f).height(48.dp).testTag("commit_v2_import_btn")
                         ) {

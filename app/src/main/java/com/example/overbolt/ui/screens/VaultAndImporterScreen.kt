@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.local.OdometerLogType
 import com.example.overbolt.diagnostics.OverBoltDebugLogger
 import com.example.overbolt.network.GitHubUpdateUiState
@@ -40,11 +41,18 @@ import com.example.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * =========================================================================================
  * TAB 6: BACKFILL IMPORTER, ML KIT OCR, 6-TAB .XLSX / FLEXIBLE VAULT & HARDWARE CONFIG
  * =========================================================================================
+ * [L3 Basic] Lets you export tax workbooks, import history files, update the app from GitHub,
+ * configure car hardware, set the car screen video cutoff speed (1-123 mph), and send support info.
+ * [L2 Intermediate] Coordinates Compose Material 3 cards, SAF `CreateDocument`/`OpenDocument` contracts,
+ * Photo Picker OCR triggers, and lifecycle-aware `StateFlow` collectors inside a single `LazyColumn`.
+ * [L1 Advanced] Enforces compile-time `OverBoltBranding` isolation across updater UI, export prefixes,
+ * About/support attribution, and zero-PII Support Bundle redaction.
  */
 @Composable
 fun VaultAndImporterScreen(
@@ -71,7 +79,7 @@ fun VaultAndImporterScreen(
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(OverBoltDebugLogger.readFullLogText().toByteArray(Charsets.UTF_8))
                 }
-                viewModel.postStatus("Saved OverBolt_Debug_Log.txt cleanly!")
+                viewModel.postStatus("Saved ${OverBoltBranding.exportFilePrefix}Debug_Log.txt cleanly!")
             }.onFailure { err ->
                 viewModel.postStatus("Could not save debug log: ${err.message}")
             }
@@ -139,6 +147,12 @@ fun VaultAndImporterScreen(
     var ocrMatchBufferDraft by remember(settings.ocrMatchBufferMinutes) { mutableStateOf(settings.ocrMatchBufferMinutes.toString()) }
     var homeOfficeQualifiedDraft by remember(settings.homeOfficeQualified) { mutableStateOf(settings.homeOfficeQualified) }
     var googleRoadsKeyDraft by remember(settings.googleRoadsApiKey) { mutableStateOf(settings.googleRoadsApiKey) }
+    var videoCutoffMphDraft by remember(settings.theaterVideoCutoffSpeedMph) {
+        mutableIntStateOf(settings.theaterVideoCutoffSpeedMph.coerceIn(1, 123))
+    }
+    var videoCutoffTextDraft by remember(settings.theaterVideoCutoffSpeedMph) {
+        mutableStateOf(settings.theaterVideoCutoffSpeedMph.coerceIn(1, 123).toString())
+    }
     var showOpenSourceLicensesDialog by remember { mutableStateOf(false) }
 
     // Hardware & Vehicle Profile drafts (Default = 2021 Bolt EV Reference Rig)
@@ -158,12 +172,16 @@ fun VaultAndImporterScreen(
     var backupUserDraft by remember(settings.backupCustomUsername) { mutableStateOf(settings.backupCustomUsername) }
     var backupSecretDraft by remember(settings.backupCustomPasswordOrToken) { mutableStateOf(settings.backupCustomPasswordOrToken) }
 
-    // GitHub Releases Direct In-App Updater state (downloads verified GitHub APK & launches Android installer)
+    // GitHub Releases Direct In-App Updater state
     val githubUpdateState by viewModel.githubUpdateState.collectAsStateWithLifecycle()
     val apkDownloadProgress by viewModel.apkDownloadProgress.collectAsStateWithLifecycle()
     val downloadedApkFile by viewModel.downloadedUpdateApkFile.collectAsStateWithLifecycle()
     val apkInstallError by viewModel.apkInstallError.collectAsStateWithLifecycle()
-    val initialRepoSlug = settings.githubUpdateRepoSlug.ifBlank { viewModel.defaultBuildGithubRepo }
+    val initialRepoSlug = if (OverBoltBranding.isUnbranded) {
+        ""
+    } else {
+        settings.githubUpdateRepoSlug.ifBlank { viewModel.defaultBuildGithubRepo }
+    }
     var githubRepoDraft by remember(initialRepoSlug) { mutableStateOf(initialRepoSlug) }
 
     val dateTag = remember { SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) }
@@ -215,7 +233,7 @@ fun VaultAndImporterScreen(
                         Text("Share .txt", maxLines = 1)
                     }
                     OutlinedButton(
-                        onClick = { saveDebugLogLauncher.launch("OverBolt_Debug_Log_$dateTag.txt") },
+                        onClick = { saveDebugLogLauncher.launch("${OverBoltBranding.exportFilePrefix}Debug_Log_$dateTag.txt") },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("vault_save_debug_log_btn"),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
@@ -271,26 +289,27 @@ fun VaultAndImporterScreen(
                     Icon(Icons.Default.SystemUpdate, contentDescription = "GitHub Updates", tint = RegenEmerald)
                 }
 
-                Text(
-                    text = "Check your GitHub repository's Releases (including rolling 'latest' CI builds) to download and install APK updates directly inside OverBolt OS without losing your data.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = CockpitTextSecondary
-                )
+                if (OverBoltBranding.allowUpdateChecker) {
+                    Text(
+                        text = "Check GitHub Releases (including rolling CI builds) and download/install ${OverBoltBranding.appDisplayName} APK updates directly in-app.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CockpitTextSecondary
+                    )
 
-                OutlinedTextField(
-                    value = githubRepoDraft,
-                    onValueChange = { githubRepoDraft = it },
-                    label = { Text("GitHub Repo (owner/repo)") },
-                    placeholder = { Text("yourname/Overbolt-OS-Bolt-EV") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("github_update_repo_input")
-                )
+                    OutlinedTextField(
+                        value = githubRepoDraft,
+                        onValueChange = { githubRepoDraft = it },
+                        label = { Text("GitHub Repo (owner/repo)") },
+                        placeholder = { Text("RogueTKSystems/Overbolt-OS") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("github_update_repo_input")
+                    )
 
-                Button(
-                    onClick = { viewModel.checkForGitHubUpdates(githubRepoDraft) },
-                    enabled = githubUpdateState !is GitHubUpdateUiState.Checking && apkDownloadProgress == null,
+                    Button(
+                        onClick = { viewModel.checkForGitHubUpdates(githubRepoDraft) },
+                        enabled = githubUpdateState !is GitHubUpdateUiState.Checking,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = RegenEmerald,
                         contentColor = CarbonObsidian
@@ -315,19 +334,24 @@ fun VaultAndImporterScreen(
                     }
                 }
 
-                // Live in-app APK download progress bar
-                apkDownloadProgress?.let { pct ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (apkDownloadProgress != null) {
+                    val pct = apkDownloadProgress ?: 0
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = "Downloading APK from GitHub... $pct%",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "Downloading ${OverBoltBranding.appDisplayName} update APK... $pct%",
+                            style = MaterialTheme.typography.labelSmall,
                             color = BoltElectricCyan
                         )
                         LinearProgressIndicator(
                             progress = { (pct / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("apk_download_progress_bar"),
                             color = BoltElectricCyan,
-                            trackColor = ElevatedGunmetal,
-                            modifier = Modifier.fillMaxWidth()
+                            trackColor = ElevatedGunmetal
                         )
                     }
                 }
@@ -396,104 +420,61 @@ fun VaultAndImporterScreen(
                                         maxLines = 4
                                     )
                                 }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (info.preferredApkDownloadUrl != null) {
-                                        Button(
-                                            onClick = {
-                                                viewModel.downloadAndInstallGitHubApk(
-                                                    apkUrl = info.preferredApkDownloadUrl,
-                                                    fileName = info.preferredApkName ?: "OverBolt-OS-update.apk"
-                                                )
-                                            },
-                                            enabled = apkDownloadProgress == null,
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = BoltElectricCyan,
-                                                contentColor = CarbonObsidian
-                                            ),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                            modifier = Modifier
-                                                .weight(1.25f)
-                                                .height(48.dp)
-                                                .testTag("download_install_github_apk_btn")
-                                        ) {
-                                            Icon(Icons.Default.Download, contentDescription = "Download and Install APK", modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("Install Update", maxLines = 1, softWrap = false)
-                                        }
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            viewModel.openExternalUrlInBrowser(
-                                                info.releasePageUrl,
-                                                "GitHub release"
-                                            )
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                val apkUrl = info.preferredApkDownloadUrl
+                                val apkName = info.preferredApkName
+                                if (apkUrl != null && apkName != null && viewModel.isSelfApkInstallSupported) {
+                                    Button(
+                                        onClick = { viewModel.downloadAndInstallGitHubApk(apkUrl, apkName) },
+                                        enabled = apkDownloadProgress == null && !info.isRemoteOlderThanInstalled,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = RegenEmerald,
+                                            contentColor = CarbonObsidian
+                                        ),
                                         modifier = Modifier
-                                            .weight(0.95f)
+                                            .fillMaxWidth()
                                             .height(48.dp)
-                                            .testTag("open_github_release_btn")
+                                            .testTag("download_install_github_apk_btn")
                                     ) {
-                                        Icon(Icons.Default.OpenInBrowser, contentDescription = "Open GitHub", modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("GitHub", maxLines = 1, softWrap = false)
+                                        Icon(
+                                            Icons.Default.DownloadForOffline,
+                                            contentDescription = "Install Update In-App",
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = if (apkDownloadProgress != null) "Downloading APK..." else "Install Update",
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
+                                } else {
+                                    Text(
+                                        text = if (apkUrl == null) {
+                                            "No .apk asset is attached to this GitHub release yet."
+                                        } else {
+                                            "Direct APK install permission is unavailable in this build."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ThermalAmber
+                                    )
                                 }
+
                                 if (downloadedApkFile != null && apkDownloadProgress == null) {
-                                    FilledTonalButton(
+                                    OutlinedButton(
                                         onClick = { viewModel.installCachedUpdateApk() },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(48.dp)
                                             .testTag("install_cached_apk_btn")
                                     ) {
-                                        Icon(Icons.Default.InstallMobile, contentDescription = "Install Downloaded APK", modifier = Modifier.size(18.dp))
+                                        Icon(
+                                            Icons.Default.InstallMobile,
+                                            contentDescription = "Install Downloaded APK",
+                                            modifier = Modifier.size(18.dp),
+                                            tint = BoltElectricCyan
+                                        )
                                         Spacer(Modifier.width(8.dp))
-                                        Text("Install Downloaded APK (${downloadedApkFile?.name.orEmpty()})", maxLines = 1)
-                                    }
-                                }
-                                apkInstallError?.let { installErr ->
-                                    Surface(
-                                        shape = MaterialTheme.shapes.small,
-                                        color = FaultCrimson.copy(alpha = 0.14f),
-                                        border = BorderStroke(1.dp, ThermalAmber.copy(alpha = 0.8f)),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("apk_install_error_card")
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Text(
-                                                text = installErr,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = ThermalAmber
-                                            )
-                                            if (installErr.contains("Signing key changed", ignoreCase = true)) {
-                                                Text(
-                                                    text = "Android blocks in-place updates between two different signing certificates to protect private databases. Back up your Vault JSON below before a one-time reinstall, or sign CI releases with your original upload keystore.",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = CockpitTextSecondary
-                                                )
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        jsonBackupLauncher.launch("OverBolt_FullVault_Backup_$dateTag.json")
-                                                    },
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(48.dp)
-                                                        .testTag("update_mismatch_backup_json_btn")
-                                                ) {
-                                                    Icon(Icons.Default.SaveAlt, contentDescription = "Export Vault JSON Backup", modifier = Modifier.size(18.dp))
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text("Export Full Vault Backup (.json)", maxLines = 1)
-                                                }
-                                            }
-                                        }
+                                        Text("Install Downloaded APK", maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
@@ -511,10 +492,57 @@ fun VaultAndImporterScreen(
                     else -> Unit
                 }
 
+                if (apkInstallError != null) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = ElevatedGunmetal,
+                        border = BorderStroke(1.dp, FaultCrimson),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("apk_install_error_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = apkInstallError.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FaultCrimson
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    jsonBackupLauncher.launch("${OverBoltBranding.exportFilePrefix}FullVault_Backup_$dateTag.json")
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("backup_before_reinstall_btn")
+                            ) {
+                                Icon(
+                                    Icons.Default.Save,
+                                    contentDescription = "Export Full Vault Backup",
+                                    modifier = Modifier.size(18.dp),
+                                    tint = RegenEmerald
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text("Export Full Vault Backup (.json)", maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
+                } else {
+                    Text(
+                        text = "Unbranded Preview Build: GitHub update checks and outbound branded URLs are disabled.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CockpitTextSecondary
+                    )
+                }
+
                 HorizontalDivider(color = HairlineSlateBorder)
 
                 OutlinedButton(
-                    onClick = { handbookPdfLauncher.launch("OverBolt_OS_Handbook_$dateTag.pdf") },
+                    onClick = { handbookPdfLauncher.launch("${OverBoltBranding.exportFilePrefix}Handbook_$dateTag.pdf") },
                     enabled = !isBusy,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -523,7 +551,7 @@ fun VaultAndImporterScreen(
                 ) {
                     Icon(Icons.Default.PictureAsPdf, contentDescription = "Download Handbook PDF", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Download OverBolt OS Handbook (PDF)", maxLines = 1)
+                    Text("Download ${OverBoltBranding.appDisplayName} Handbook (PDF)", maxLines = 1)
                 }
 
                 Row(
@@ -533,7 +561,7 @@ fun VaultAndImporterScreen(
                     OutlinedButton(
                         onClick = {
                             neonHardwareCoachPdfLauncher.launch(
-                                "OverBolt_OS_Gemini_Neon_Live_Camera_Hardware_Coach_$dateTag.pdf"
+                                "${OverBoltBranding.exportFilePrefix}Gemini_Neon_Live_Camera_Hardware_Coach_$dateTag.pdf"
                             )
                         },
                         enabled = !isBusy,
@@ -554,7 +582,7 @@ fun VaultAndImporterScreen(
                                 val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                                 cm?.setPrimaryClip(
                                     android.content.ClipData.newPlainText(
-                                        "OverBolt Gemini Neon Live Camera Prompt",
+                                        "${OverBoltBranding.appDisplayName} Gemini Neon Live Camera Prompt",
                                         prompt
                                     )
                                 )
@@ -674,7 +702,7 @@ fun VaultAndImporterScreen(
                 }
 
                 Button(
-                    onClick = { xlsxExportLauncher.launch("OverBolt_ScheduleC_$dateTag.xlsx") },
+                    onClick = { xlsxExportLauncher.launch("${OverBoltBranding.exportFilePrefix}ScheduleC_$dateTag.xlsx") },
                     enabled = !isBusy,
                     colors = ButtonDefaults.buttonColors(containerColor = ArbitrageGold, contentColor = CarbonObsidian),
                     modifier = Modifier.fillMaxWidth().testTag("export_xlsx_btn")
@@ -685,7 +713,7 @@ fun VaultAndImporterScreen(
                 }
 
                 OutlinedButton(
-                    onClick = { jsonBackupLauncher.launch("OverBolt_FullVault_Backup_$dateTag.json") },
+                    onClick = { jsonBackupLauncher.launch("${OverBoltBranding.exportFilePrefix}FullVault_Backup_$dateTag.json") },
                     enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth().testTag("export_json_backup_btn")
                 ) {
@@ -695,7 +723,7 @@ fun VaultAndImporterScreen(
                 }
 
                 OutlinedButton(
-                    onClick = { sqliteDbBackupLauncher.launch("overbolt_os_vault_$dateTag.db") },
+                    onClick = { sqliteDbBackupLauncher.launch("${OverBoltBranding.exportFilePrefix}vault_$dateTag.db") },
                     enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth().testTag("export_sqlite_db_backup_btn")
                 ) {
@@ -761,7 +789,7 @@ fun VaultAndImporterScreen(
             CockpitCard(borderColor = RegenEmerald.copy(alpha = 0.65f)) {
                 Text("IRS Standard Mileage Rules (Auto-Sync & Manual)", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "Download official annual IRS business/medical/charity mileage rates from irs.gov (or a custom JSON feed URL), or add/override any year manually and recalculate existing Schedule C trips.",
+                    text = "Fetch published annual IRS business/medical/charity mileage rates from irs.gov (or a custom JSON feed URL), or add/override any year manually and recalculate existing Schedule C trips.",
                     style = MaterialTheme.typography.bodySmall,
                     color = CockpitTextSecondary
                 )
@@ -1283,7 +1311,7 @@ fun VaultAndImporterScreen(
                             text = if (watchBridgeRunning) {
                                 "ONLINE on http://127.0.0.1:${settings.watchBridgePort} (loopback only)"
                             } else {
-                                "STOPPED — Enable to sync with Zepp OS OverBolt Wrist"
+                                "STOPPED - Enable to sync with Zepp OS Companion"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (watchBridgeRunning) RegenEmerald else CockpitTextDim
@@ -1352,11 +1380,19 @@ fun VaultAndImporterScreen(
                                 color = ThermalAmber
                             )
                         }
-                        Text(
-                            text = "Zepp App QR URI: zpkd1://127.0.0.1:${settings.watchBridgePort}/OverBoltWrist-Balance2-zpk.zip",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = BoltElectricCyan
-                        )
+                        if (!OverBoltBranding.isUnbranded) {
+                            Text(
+                                text = "Zepp App QR URI: zpkd1://127.0.0.1:${settings.watchBridgePort}/OverBoltWrist-Balance2-zpk.zip",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BoltElectricCyan
+                            )
+                        } else {
+                            Text(
+                                text = "Zepp App QR URI: zpkd1://127.0.0.1:${settings.watchBridgePort}/preview_watch_zpk.zip",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BoltElectricCyan
+                            )
+                        }
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1417,7 +1453,7 @@ fun VaultAndImporterScreen(
             )
         }
 
-        // 5. OPEN-SOURCE LICENSE, PRIVACY & THIRD-PARTY ATTRIBUTIONS
+        // 5. ABOUT, SUPPORT BUNDLE & OPEN-SOURCE LICENSES
         item {
             CockpitCard(borderColor = RegenEmerald.copy(alpha = 0.55f)) {
                 Row(
@@ -1426,27 +1462,157 @@ fun VaultAndImporterScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("OverBolt OS Open Source", style = MaterialTheme.typography.titleMedium, color = RegenEmerald)
                         Text(
-                            text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Apache License 2.0",
+                            text = "About ${OverBoltBranding.appDisplayName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = RegenEmerald
+                        )
+                        Text(
+                            text = "${OverBoltBranding.studioName} • v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Apache 2.0",
                             style = MaterialTheme.typography.labelMedium,
                             color = BoltElectricCyan
                         )
                     }
-                    Icon(Icons.Default.VerifiedUser, contentDescription = "Open Source License", tint = RegenEmerald)
+                    Icon(Icons.Default.VerifiedUser, contentDescription = "About and License", tint = RegenEmerald)
                 }
                 Text(
                     text = "100% local-first Room SQLite & DataStore storage with zero developer cloud servers, zero ads, and zero tracking. Provided AS-IS without warranty; obey all local driving laws.",
                     style = MaterialTheme.typography.bodySmall,
                     color = CockpitTextSecondary
                 )
-                OutlinedButton(
-                    onClick = { showOpenSourceLicensesDialog = true },
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("open_source_licenses_btn")
+                if (OverBoltBranding.supportEmail.isNotBlank()) {
+                    Text(
+                        text = "Support: ${OverBoltBranding.supportEmail}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BoltElectricCyan
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { showOpenSourceLicensesDialog = true },
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("open_source_licenses_btn")
+                    ) {
+                        Icon(Icons.Default.Gavel, contentDescription = "Open Source Licenses", modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Licenses & Credits", maxLines = 1)
+                    }
+                    if (!OverBoltBranding.isUnbranded) {
+                        FilledTonalButton(
+                            onClick = { viewModel.buildAndShareSupportBundle(context) },
+                            enabled = !isBusy,
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("send_support_bundle_btn")
+                        ) {
+                            Icon(Icons.Default.Email, contentDescription = "Send Sanitized Support Bundle", modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Support Bundle", maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. CAR SCREEN VIDEO DISABLE SPEED (1..123 MPH) CONFIGURATION - BOTTOM OF VAULT TAB
+        item {
+            CockpitCard(borderColor = ArbitrageGold.copy(alpha = 0.7f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Gavel, contentDescription = "Open Source Licenses", modifier = Modifier.size(18.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Car Screen Video Disable Speed", style = MaterialTheme.typography.titleMedium, color = ArbitrageGold)
+                        Text(
+                            text = "Set speed from 1 mph to 123 mph where video on the car screen pauses to audio-only",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CockpitTextSecondary
+                        )
+                    }
+                    Text(
+                        text = "$videoCutoffMphDraft mph",
+                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                        color = ArbitrageGold
+                    )
+                }
+
+                Slider(
+                    value = videoCutoffMphDraft.toFloat(),
+                    onValueChange = { raw ->
+                        val clamped = raw.roundToInt().coerceIn(1, 123)
+                        videoCutoffMphDraft = clamped
+                        videoCutoffTextDraft = clamped.toString()
+                    },
+                    valueRange = 1f..123f,
+                    modifier = Modifier.fillMaxWidth().testTag("vault_video_cutoff_slider")
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedIconButton(
+                        onClick = {
+                            val next = (videoCutoffMphDraft - 1).coerceIn(1, 123)
+                            videoCutoffMphDraft = next
+                            videoCutoffTextDraft = next.toString()
+                        },
+                        modifier = Modifier.size(48.dp).testTag("vault_video_cutoff_minus_btn")
+                    ) {
+                        Icon(Icons.Default.Remove, contentDescription = "Decrease speed cutoff")
+                    }
+                    OutlinedTextField(
+                        value = videoCutoffTextDraft,
+                        onValueChange = { raw ->
+                            val digits = raw.filter { it.isDigit() }.take(3)
+                            videoCutoffTextDraft = digits
+                            digits.toIntOrNull()?.let { parsed ->
+                                videoCutoffMphDraft = parsed.coerceIn(1, 123)
+                            }
+                        },
+                        label = { Text("Speed Cutoff (1-123 mph)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f).testTag("vault_video_cutoff_input")
+                    )
+                    OutlinedIconButton(
+                        onClick = {
+                            val next = (videoCutoffMphDraft + 1).coerceIn(1, 123)
+                            videoCutoffMphDraft = next
+                            videoCutoffTextDraft = next.toString()
+                        },
+                        modifier = Modifier.size(48.dp).testTag("vault_video_cutoff_plus_btn")
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Increase speed cutoff")
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1, 5, 25, 123).forEach { preset ->
+                        FilterChip(
+                            selected = videoCutoffMphDraft == preset,
+                            onClick = {
+                                videoCutoffMphDraft = preset
+                                videoCutoffTextDraft = preset.toString()
+                            },
+                            label = { Text("$preset mph", style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.weight(1f).testTag("vault_video_cutoff_preset_$preset")
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        val finalMph = (videoCutoffTextDraft.toIntOrNull() ?: videoCutoffMphDraft).coerceIn(1, 123)
+                        videoCutoffMphDraft = finalMph
+                        videoCutoffTextDraft = finalMph.toString()
+                        viewModel.updateTheaterVideoCutoffSpeedMph(finalMph)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ArbitrageGold, contentColor = CarbonObsidian),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("save_video_cutoff_speed_btn")
+                ) {
+                    Icon(Icons.Default.Speed, contentDescription = "Save Car Video Disable Speed", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("View Open-Source Licenses & Credits")
+                    Text("Save Car Video Disable Speed ($videoCutoffMphDraft mph)")
                 }
             }
         }
@@ -1465,7 +1631,7 @@ fun VaultAndImporterScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "OverBolt OS — Licensed under the Apache License, Version 2.0. Built for the 2021 Chevrolet Bolt EV hardware stack; forks and community adaptations are warmly welcomed.",
+                        text = "${OverBoltBranding.appDisplayName} by ${OverBoltBranding.studioName} - Licensed under the Apache License, Version 2.0.",
                         style = MaterialTheme.typography.bodySmall,
                         color = BoltElectricCyan
                     )
@@ -1476,7 +1642,7 @@ fun VaultAndImporterScreen(
                         "Square OkHttp" to "Apache License 2.0",
                         "Open-Meteo Weather & Frost API" to "CC BY 4.0 (Non-commercial weather data attribution: open-meteo.com)",
                         "Google ML Kit Text Recognition (On-Device)" to "Google APIs Terms of Service (swappable via ReceiptOcrProvider for pure-FOSS F-Droid builds)",
-                        "OverBolt OS Showcase, Handbook & Brand Artwork (docs/assets/)" to "CC0 1.0 Universal (Public Domain Dedication)",
+                        "Showcase, Handbook & Brand Artwork (docs/assets/)" to "CC0 1.0 Universal (Public Domain Dedication)",
                         "Space Grotesk Font" to "SIL Open Font License 1.1",
                         "Plus Jakarta Sans Font" to "SIL Open Font License 1.1",
                         "JetBrains Mono Font" to "SIL Open Font License 1.1"
@@ -1489,7 +1655,7 @@ fun VaultAndImporterScreen(
                     }
                     HorizontalDivider(color = HairlineSlateBorder)
                     Text(
-                        text = "Trademark & Non-Affiliation Disclaimer: OverBolt OS is an independent open-source project and is not affiliated with, endorsed by, or sponsored by General Motors / Chevrolet, Toyota, Google / YouTube, OnePlus, Vgate, AAWireless, IIWEY, LILYGO, or Zepp / Amazfit. All product names are trademarks of their respective owners.",
+                        text = "Trademark & Non-Affiliation Disclaimer: ${OverBoltBranding.appDisplayName} is an independent open-source project and is not affiliated with, endorsed by, or sponsored by General Motors / Chevrolet, Toyota, Google / YouTube, OnePlus, Vgate, AAWireless, IIWEY, LILYGO, or Zepp / Amazfit. All product names are trademarks of their respective owners.",
                         style = MaterialTheme.typography.bodySmall,
                         color = CockpitTextSecondary
                     )

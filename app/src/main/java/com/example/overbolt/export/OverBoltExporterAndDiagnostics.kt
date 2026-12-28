@@ -3,6 +3,7 @@ package com.example.overbolt.export
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.local.BatteryHealth96CellEntity
 import com.example.overbolt.data.local.OverBoltDatabase
 import com.example.overbolt.data.repository.OverBoltBackupSnapshot
@@ -97,15 +98,19 @@ enum class MechanicLookupProvider(
 
 /**
  * =========================================================================================
- * OVERBOLT OS — 4-TAB IRS SCHEDULE C .XLSX EXPORTER, JSON BACKUP & DIAGNOSTIC EMAILER
+ * OVERBOLT OS - 6-TAB IRS SCHEDULE C .XLSX EXPORTER, JSON BACKUP & DIAGNOSTIC EMAILER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * An Excel `.xlsx` file is secretly just a standard `.zip` archive containing a handful of
- * clean XML files! By generating those XML worksheets directly in pure Kotlin with Java's
- * built-in `ZipOutputStream`, we get a 100% genuine, Android-safe multi-tab `.xlsx` workbook
- * with ZERO heavy Apache POI dependencies — and saving via Android's Storage Access Framework
- * (`CreateDocument`) lets you save straight to your **Google Drive** with zero extra permissions!
+ * [L3 Basic] Saves your driving trips, charging costs, battery scans, and shift/custody audits
+ * into real Excel `.xlsx` spreadsheets, JSON backups, SQLite snapshots, or diagnostic emails.
+ *
+ * [L2 Intermediate] Writes OpenXML worksheets via Java `ZipOutputStream` (zero Apache POI),
+ * exports WAL-checkpointed `.db` backups through Android Storage Access Framework, uploads JSON
+ * over HTTPS WebDAV/NAS endpoints, and launches pre-filled 96-cell battery warranty emails.
+ *
+ * [L1 Advanced] Streams 6 pure-Kotlin OpenXML sheets (`Trips`, `Charging`, `BatteryHealth`,
+ * `OdometerVault`, `FLSA ShiftAudit`, `CustodyEvidence`) alongside `PRAGMA wal_checkpoint(TRUNCATE)`
+ * isolation and `OverBoltNetworkSecurity` public-HTTPS enforcement.
  */
 class OverBoltExporterAndDiagnostics(private val context: Context) {
 
@@ -141,7 +146,7 @@ class OverBoltExporterAndDiagnostics(private val context: Context) {
                 writeZipEntry(zip, "xl/worksheets/sheet6.xml", buildCustodyEvidenceSheetXml(snapshot))
             }
 
-            "Exported 6-tab OverBolt OS workbook (${snapshot.trips.size} trips, ${snapshot.chargeSessions.size} charges, ${snapshot.shiftAudits.size} shifts, ${snapshot.custodyDays.size} custody days)."
+            "Exported 6-tab ${OverBoltBranding.appDisplayName} workbook (${snapshot.trips.size} trips, ${snapshot.chargeSessions.size} charges, ${snapshot.shiftAudits.size} shifts, ${snapshot.custodyDays.size} custody days)."
         }
     }
 
@@ -177,7 +182,7 @@ class OverBoltExporterAndDiagnostics(private val context: Context) {
      */
     fun buildFullJsonBackupString(snapshot: OverBoltBackupSnapshot): String {
         val root = JSONObject().apply {
-            put("app", "OverBolt OS")
+            put("app", OverBoltBranding.appDisplayName)
             put("exportedAt", dateFmt.format(Date()))
             put("tripCount", snapshot.trips.size)
             put("trips", JSONArray().apply {
@@ -242,7 +247,7 @@ class OverBoltExporterAndDiagnostics(private val context: Context) {
                 stream.write(payload.toByteArray(Charsets.UTF_8))
             } ?: error("Could not open JSON backup output stream")
 
-            "Backed up full OverBolt OS vault (${snapshot.trips.size} trips, ${snapshot.batteryLogs.size} SOH logs) to JSON."
+            "Backed up full ${OverBoltBranding.appDisplayName} vault (${snapshot.trips.size} trips, ${snapshot.batteryLogs.size} SOH logs) to JSON."
         }
     }
 
@@ -258,10 +263,10 @@ class OverBoltExporterAndDiagnostics(private val context: Context) {
         snapshot: OverBoltBackupSnapshot
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val trimmedUrl = endpointBaseUrl.trim()
-            require(trimmedUrl.startsWith("https://", ignoreCase = true) || trimmedUrl.startsWith("http://", ignoreCase = true)) {
-                "Enter a valid http:// or https:// WebDAV / NAS backup URL first."
-            }
+            val trimmedUrl = com.example.overbolt.network.OverBoltNetworkSecurity.requireHttpsForPublicInternet(
+                endpointBaseUrl,
+                "WebDAV / NAS backup"
+            )
             val targetUrl = if (trimmedUrl.endsWith(".json", ignoreCase = true)) {
                 trimmedUrl
             } else {
@@ -311,7 +316,7 @@ class OverBoltExporterAndDiagnostics(private val context: Context) {
         }
 
         val body = buildString {
-            appendLine("=== OVERBOLT OS — 2021 CHEVROLET BOLT EV DIAGNOSTIC ALERT ===")
+            appendLine("=== ${OverBoltBranding.appDisplayName.uppercase(Locale.US)} - 2021 CHEVROLET BOLT EV DIAGNOSTIC ALERT ===")
             appendLine("Generated: ${dateFmt.format(Date())}")
             appendLine("ECU Odometer: ${String.format(Locale.US, "%.1f", odometerMiles)} miles")
             appendLine("96-Cell Voltage Delta: ${String.format(Locale.US, "%.1f", cellDeltaMv)} mV (Safe < 40 mV)")
@@ -333,7 +338,7 @@ class OverBoltExporterAndDiagnostics(private val context: Context) {
 
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:${Uri.encode(recipientEmail)}")
-            putExtra(Intent.EXTRA_SUBJECT, "OverBolt OS Alert: 2021 Bolt EV Cell Delta ${cellDeltaMv.toInt()}mV / Diagnostics")
+            putExtra(Intent.EXTRA_SUBJECT, "${OverBoltBranding.appDisplayName} Alert: 2021 Bolt EV Cell Delta ${cellDeltaMv.toInt()}mV / Diagnostics")
             putExtra(Intent.EXTRA_TEXT, body)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

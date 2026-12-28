@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,7 +39,12 @@ class ExampleRobolectricTest {
     @Test
     fun `read app name from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals("OverBolt OS", context.getString(R.string.app_name))
+        val expected = if (com.example.overbolt.config.OverBoltBranding.isUnbranded) {
+            "Dash Companion Preview"
+        } else {
+            "OverBolt OS"
+        }
+        assertEquals(expected, context.getString(R.string.app_name))
     }
 
     @Test
@@ -585,6 +591,218 @@ class ExampleRobolectricTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun `OverBoltNetworkSecurity enforces HTTPS on public hosts while permitting local LAN hardware`() {
+        val security = com.example.overbolt.network.OverBoltNetworkSecurity
+
+        // Public HTTPS URLs succeed
+        assertEquals(
+            "https://example.com/irs.json",
+            security.requireHttpsForPublicInternet("https://example.com/irs.json", "IRS feed")
+        )
+        // Local LAN / loopback hardware HTTP succeeds
+        assertEquals(
+            "http://192.168.1.180/api/status",
+            security.requireHttpsForPublicInternet("http://192.168.1.180/api/status", "ESP32")
+        )
+        assertEquals(
+            "http://127.0.0.1:8765/api/watch/status",
+            security.requireHttpsForPublicInternet("http://127.0.0.1:8765/api/watch/status", "Watch")
+        )
+        assertEquals(
+            "http://overbolt-nas.local/webdav/",
+            security.requireHttpsForPublicInternet("http://overbolt-nas.local/webdav/", "WebDAV")
+        )
+        assertTrue(security.isPrivateLanOrLoopbackHost("10.99.77.1"))
+        assertTrue(security.isPrivateLanOrLoopbackHost("172.16.4.20"))
+        assertTrue(!security.isPrivateLanOrLoopbackHost("api.github.com"))
+
+        // Public internet HTTP must be rejected
+        val publicHttpRejected = runCatching {
+            security.requireHttpsForPublicInternet("http://example.com/irs.json", "IRS feed")
+        }.isFailure
+        assertTrue("Expected plain http:// on public host to be rejected", publicHttpRejected)
+
+        // Verify direct OTA package-install declaration + zero broad-storage/spyware permissions
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val updater = com.example.overbolt.network.GitHubReleaseUpdater()
+        assertTrue(
+            "Expected REQUEST_INSTALL_PACKAGES to be declared for direct in-app GitHub Releases OTA updates",
+            updater.isSelfApkInstallDeclared(context)
+        )
+        val pm = context.packageManager
+        val pkgInfo = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.PackageInfoFlags.of(android.content.pm.PackageManager.GET_PERMISSIONS.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        }
+        val declaredPermissions = pkgInfo.requestedPermissions?.toSet().orEmpty()
+        val prohibitedPermissions = setOf(
+            android.Manifest.permission.BIND_ACCESSIBILITY_SERVICE,
+            android.Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE,
+            android.Manifest.permission.READ_SMS,
+            android.Manifest.permission.SEND_SMS,
+            android.Manifest.permission.RECEIVE_SMS,
+            android.Manifest.permission.READ_CALL_LOG,
+            android.Manifest.permission.WRITE_CALL_LOG,
+            android.Manifest.permission.PROCESS_OUTGOING_CALLS,
+            android.Manifest.permission.READ_EXTERNAL_STORAGE,
+            android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            android.Manifest.permission.READ_MEDIA_IMAGES,
+            android.Manifest.permission.READ_MEDIA_VIDEO,
+            android.Manifest.permission.MANAGE_EXTERNAL_STORAGE,
+            android.Manifest.permission.QUERY_ALL_PACKAGES,
+            android.Manifest.permission.SYSTEM_ALERT_WINDOW,
+            android.Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            "com.google.android.gms.permission.AD_ID"
+        )
+        assertTrue(
+            "Found prohibited manifest permissions: ${declaredPermissions intersect prohibitedPermissions}",
+            (declaredPermissions intersect prohibitedPermissions).isEmpty()
+        )
+    }
+
+    @Test
+    fun `GitHubReleaseUpdater normalizes Overbolt-OS and migrates legacy repository slug`() {
+        val updater = com.example.overbolt.network.GitHubReleaseUpdater()
+        assertEquals(
+            "RogueTKSystems/Overbolt-OS",
+            updater.normalizeRepoSlug("https://github.com/RogueTK26/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform.git")
+        )
+        assertEquals(
+            "RogueTKSystems/Overbolt-OS",
+            updater.normalizeRepoSlug("RogueTK26/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform")
+        )
+        assertEquals(
+            "RogueTKSystems/Overbolt-OS",
+            updater.normalizeRepoSlug("https://github.com/RogueTKSystems/Overbolt-OS/")
+        )
+        assertEquals(
+            "otheruser/custom-fork",
+            updater.normalizeRepoSlug("otheruser/custom-fork")
+        )
+        assertEquals(
+            "RogueTKSystems/Overbolt-OS",
+            com.example.overbolt.network.GitHubReleaseUpdater.migrateLegacyRepoSlug(
+                "roguetk26/overbolt-os-bolt-ev-telemetry-sentry-tax-arbitrage-platform"
+            )
+        )
+        assertEquals(
+            "RogueTKSystems/Overbolt-OS",
+            com.example.overbolt.network.GitHubReleaseUpdater.migrateLegacyRepoSlug(
+                "https://github.com/RogueTK26/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform.git"
+            )
+        )
+        assertEquals(
+            "RogueTKSystems/Overbolt-OS",
+            com.example.overbolt.network.GitHubReleaseUpdater.migrateLegacyRepoSlug(
+                "https://www.github.com/RogueTK26/Overbolt-OS/"
+            )
+        )
+        assertEquals(
+            "",
+            com.example.overbolt.network.GitHubReleaseUpdater.migrateLegacyRepoSlug("   ")
+        )
+        assertEquals(
+            "otheruser/custom-fork",
+            com.example.overbolt.network.GitHubReleaseUpdater.migrateLegacyRepoSlug("otheruser/custom-fork")
+        )
+        if (BuildConfig.IS_UNBRANDED_MODE) {
+            assertEquals("", BuildConfig.GITHUB_REPO)
+        } else if (System.getenv("GITHUB_REPOSITORY").isNullOrBlank()) {
+            assertEquals("RogueTKSystems/Overbolt-OS", BuildConfig.GITHUB_REPO)
+        } else {
+            assertTrue(BuildConfig.GITHUB_REPO.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `GitHubReleaseUpdater enforces HTTPS for APK downloads and validates cached APK presence`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val updater = com.example.overbolt.network.GitHubReleaseUpdater()
+
+        val httpAttempt = updater.downloadApkToCache(
+            context = context,
+            apkUrl = "http://example.com/OverBolt-OS-latest-release.apk",
+            fileName = "OverBolt-OS-latest-release.apk",
+            onProgress = {}
+        )
+        assertTrue("Expected plain http:// APK download URL to be rejected", httpAttempt.isFailure)
+
+        val missingFile = File(context.cacheDir, "updates/nonexistent-update.apk")
+        val compat = updater.checkApkUpdateCompatibility(context, missingFile)
+        assertTrue(!compat.isCompatible)
+        assertTrue(!compat.errorMessage.isNullOrBlank())
+    }
+
+    @Test
+    fun `Vault theater cutoff speed clamps strictly between 1 and 123 mph and branding defaults hold`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = com.example.overbolt.data.prefs.OverBoltPreferences(context)
+        val defaultSettings = OverBoltSettings()
+        assertEquals(5, defaultSettings.theaterVideoCutoffSpeedMph)
+
+        prefs.updateSettings { it.copy(theaterVideoCutoffSpeedMph = 0) }
+        assertEquals(1, prefs.settingsFlow.first().theaterVideoCutoffSpeedMph)
+        prefs.updateSettings { it.copy(theaterVideoCutoffSpeedMph = 150) }
+        assertEquals(123, prefs.settingsFlow.first().theaterVideoCutoffSpeedMph)
+        prefs.updateSettings { it.copy(theaterVideoCutoffSpeedMph = 77) }
+        assertEquals(77, prefs.settingsFlow.first().theaterVideoCutoffSpeedMph)
+
+        assertTrue(!com.example.overbolt.config.OverBoltBranding.ENABLE_DONATE_PAGE)
+        if (!com.example.overbolt.config.OverBoltBranding.isUnbranded) {
+            assertEquals("RogueTKSystems/Overbolt-OS", com.example.overbolt.config.OverBoltBranding.githubRepoSlug)
+            assertEquals("support@roguetksystems.com", com.example.overbolt.config.OverBoltBranding.supportEmail)
+        } else {
+            assertEquals("", com.example.overbolt.config.OverBoltBranding.githubRepoSlug)
+            assertEquals("", com.example.overbolt.config.OverBoltBranding.supportEmail)
+            assertEquals("preview_export_", com.example.overbolt.config.OverBoltBranding.exportFilePrefix)
+        }
+    }
+
+    @Test
+    fun `Master Bundle v2 preserves _preserved_future_data losslessly and DebugLogger redacts secrets`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val engine = com.example.overbolt.export.OverBoltUniversalImportExportEngine(context)
+
+        val snapshot = OverBoltBackupSnapshot(
+            trips = emptyList(),
+            chargeSessions = emptyList(),
+            chargerStations = emptyList(),
+            touRates = emptyList(),
+            batteryLogs = emptyList(),
+            odometerLogs = emptyList(),
+            taxRules = emptyList(),
+            baseline = null
+        )
+        val rawFutureJson = engine.buildMasterBundleV2Json(
+            snapshot = snapshot,
+            preservedFutureDataJson = """{"futureMetric":"v3_torque_vector","flag":true}"""
+        )
+        val parsed = engine.dryRunValidateMasterBundle(rawFutureJson)
+        assertEquals("VERIFIED", parsed.signatureStatus)
+        assertEquals(2, parsed.preservedFutureFieldCount)
+        assertTrue(parsed.preservedFutureDataJson.orEmpty().contains("v3_torque_vector"))
+
+        val roundTripped = engine.buildMasterBundleV2Json(
+            snapshot = snapshot,
+            preservedFutureDataJson = parsed.preservedFutureDataJson.orEmpty()
+        )
+        val reParsed = engine.dryRunValidateMasterBundle(roundTripped)
+        assertEquals(2, reParsed.preservedFutureFieldCount)
+        assertTrue(reParsed.preservedFutureDataJson.orEmpty().contains("v3_torque_vector"))
+
+        val scrubbed = com.example.overbolt.diagnostics.OverBoltDebugLogger.sanitizeSensitiveData(
+            "url=https://discord.com/api/webhooks/123456/secretToken99 Authorization: Bearer superSecretJwt123 user=driver@example.org bot1234567:AAABBBCCCDDD123456"
+        )
+        assertTrue(!scrubbed.contains("secretToken99"))
+        assertTrue(!scrubbed.contains("superSecretJwt123"))
+        assertTrue(!scrubbed.contains("driver@example.org"))
+        assertTrue(!scrubbed.contains("AAABBBCCCDDD123456"))
+    }
 }
-
-

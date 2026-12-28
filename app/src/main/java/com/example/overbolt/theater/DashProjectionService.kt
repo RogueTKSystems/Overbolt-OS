@@ -19,6 +19,7 @@ import android.os.Looper
 import android.view.Surface
 import androidx.core.app.NotificationCompat
 import com.example.R
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.diagnostics.OverBoltDebugLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,27 +27,18 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ANDROID AUTO 10.2" DASH VIDEO BUS & MEDIAPROJECTION MIRRORING SERVICE
+ * OVERBOLT OS - ANDROID AUTO 10.2" DASH VIDEO BUS & MEDIAPROJECTION MIRRORING SERVICE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF HOW YOUTUBE SHOWS ON YOUR 2021 BOLT EV 10.2" DASH:
- * Android Auto gives `OverBoltCarAppService` a real hardware `android.view.Surface` (881x451 px
- * on your 2021 Bolt EV via AAWireless TWO+) when you open "Dash Video Theater (Parked)" on the
- * car screen.
+ * [L3 Basic] Mirrors your phone screen or plays parked web video onto your car's Android Auto
+ * display while parked.
  *
- * `OverBoltDashVideoBus` supports TWO seamless modes on that Bolt EV surface:
- *   1. LIVE PHONE / YOUTUBE APP MIRROR (`MediaProjection`):
- *      Tap "Cast YouTube to Bolt Dash" on your OnePlus 13 -> approve Android's standard screen-cast
- *      prompt -> open the native signed-in YouTube app on your phone -> whatever plays on your phone
- *      mirrors straight onto the Bolt EV 10.2" screen while audio plays cleanly over Bolt Bluetooth!
- *   2. ZERO-PERMISSION EMBEDDED DASH THEATER (`VirtualDisplay` + `Presentation`):
- *      Even without granting screen capture, tapping "Dash Video Theater (Parked)" on the Bolt dash
- *      immediately creates a VirtualDisplay WebView directly on the car's `Surface` loaded with
- *      YouTube / Plex / Twitch / Tubi, with direct car-touchscreen click & scroll forwarding!
+ * [L2 Intermediate] Coordinates `OverBoltDashVideoBus` (`MediaProjection` mirror vs fallback
+ * embedded `VirtualDisplay`) and runs an Android 14-17 `mediaProjection` foreground service.
  *
- * STRICT SAFETY: On Android 14–17 (API 34–37), `MediaProjection` MUST run inside a dedicated
- * `foregroundServiceType="mediaProjection"` service AND register a `MediaProjection.Callback`
- * BEFORE calling `createVirtualDisplay(...)`. This service enforces both rules cleanly.
+ * [L1 Advanced] Strictly enforces Android 14+ foreground-service startup order (`startForeground`
+ * with `FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION` and `MediaProjection.Callback` registration
+ * prior to `createVirtualDisplay`).
  */
 object OverBoltDashVideoBus {
 
@@ -59,7 +51,7 @@ object OverBoltDashVideoBus {
     private val _activeDashUrl = MutableStateFlow("https://m.youtube.com")
     val activeDashUrl: StateFlow<String> = _activeDashUrl.asStateFlow()
 
-    private val _statusLine = MutableStateFlow("Idle — Tap 'Dash Video Theater' on your Bolt EV screen")
+    private val _statusLine = MutableStateFlow("Idle - Tap 'Dash Video Theater' on your Bolt EV screen")
     val statusLine: StateFlow<String> = _statusLine.asStateFlow()
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -84,7 +76,7 @@ object OverBoltDashVideoBus {
     internal fun onProjectionStarted(projection: MediaProjection) {
         activeProjection = projection
         _isPhoneMirrorArmed.value = true
-        _statusLine.value = "Phone / YouTube Mirror ARMED — Tap 'Dash Video Theater' on Bolt dash!"
+        _statusLine.value = "Phone / YouTube Mirror ARMED - Tap 'Dash Video Theater' on Bolt dash!"
         OverBoltDebugLogger.logTheater("MIRROR_ARMED", "MediaProjection live and ready for Bolt EV Surface")
         // If the Bolt EV dash surface is ALREADY open, bind the mirror immediately!
         val surface = pendingSurface
@@ -257,8 +249,8 @@ class DashProjectionService : Service() {
 
     private fun buildNotification(): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("OverBolt Dash Video Theater")
+            .setSmallIcon(R.drawable.ic_stat_telemetry)
+            .setContentTitle("${OverBoltBranding.appDisplayName} Dash Video Theater")
             .setContentText("Ready to mirror YouTube to your 2021 Bolt EV 10.2\" screen (Parked)")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

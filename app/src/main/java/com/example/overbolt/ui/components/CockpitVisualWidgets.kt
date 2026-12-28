@@ -41,17 +41,18 @@ import kotlin.math.max
 
 /**
  * =========================================================================================
- * OVERBOLT OS — CUSTOM CANVAS AUTOMOTIVE COCKPIT WIDGETS
+ * OVERBOLT OS - CUSTOM CANVAS AUTOMOTIVE COCKPIT WIDGETS
  * =========================================================================================
  *
- * Includes:
- *  1. CockpitCard             -> Sleek dark gunmetal card with subtle hairline border
- *  2. CoastingSweetSpotBar    -> Live Regen <-> 0.0 kW Green Coasting <-> Draw bar (Feature #13)
- *  3. ParasiticDrainPieChart  -> Live Traction vs 7.5kW Heater vs A/C vs Batt Heater donut (Feature #2)
- *  4. Cell96BalanceBarChart   -> 96-cell BECM voltage balance bar inspector (Feature #10)
- *  5. VirtualTpmsMatrixWidget -> 1-tap Tire Rotation Matrix solving Bolt TPMS retraining (Feature #14)
- *  6. PriusTripSummaryDialog  -> End-of-trip efficiency score + 1-tap IRS classifier (Feature #1)
- *  7. CampDogModeOverlay      -> Full-screen 10.2" dash custom pet/camp mode banner (Feature #15)
+ * [L3 Basic] Draws custom gauges, battery drain donuts, tire rotation diagrams, and full-screen
+ * climate cards for easy reading at a glance.
+ *
+ * [L2 Intermediate] Provides reusable Material 3 cockpit cards (`CockpitCard`, `CoastingSweetSpotBar`,
+ * `ParasiticDrainPieChart`, `Cell96BalanceBarChart`, `VirtualTpmsMatrixWidget`, and trip summary
+ * dialogs) backed by JetBrains Mono tabular telemetry.
+ *
+ * [L1 Advanced] Renders flicker-free Jetpack Compose `Canvas` vector paths bounded cleanly
+ * inside container `DrawScope` dimensions without hardcoded display pixels.
  */
 
 @Composable

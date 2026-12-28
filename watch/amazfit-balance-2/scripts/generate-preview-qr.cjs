@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * OverBolt Wrist — Amazfit Balance 2 `zeus preview` QR Code & Artifact Generator
+ * OverBolt Wrist - Amazfit Balance 2 `zeus preview` QR Code & Artifact Generator
  *
  * Fixes the "Download failed. (404)" error in the Zepp App 10.8+ Developer Mode scanner:
  * 1. Inspects all `.zpk` bundles inside the compiled `.zab` and selects the Amazfit Balance 2
@@ -341,7 +341,7 @@ async function main() {
 
   const githubRepo =
     process.env.GITHUB_REPOSITORY ||
-    'RogueTK26/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform';
+    'RogueTKSystems/Overbolt-OS';
   const uploadedMirrorUri = await uploadPublicZpkMirror(zpkZipPath, zpkBuffer);
 
   const githubReleaseZpkUrl = `zpkd1://github.com/${githubRepo}/releases/latest/download/OverBoltWrist-Balance2-zpk.zip`;
@@ -378,7 +378,7 @@ async function main() {
   const deviceSourceList = platforms.map((p) => p.deviceSource).join(', ');
   const summaryTxt = [
     '================================================================',
-    '  OverBolt Wrist — Zepp OS 3.0-5.0 Preview Package & QR Codes',
+    '  OverBolt Wrist - Zepp OS 3.0-5.0 Preview Package & QR Codes',
     '================================================================',
     `App Name & Version : OverBolt Wrist ${watchDisplayName} (code: ${watchVersionCode}, App ID: 2021026)`,
     `Package Mode       : ${packageInfo.mode} (Zepp App 10.8+ QR compatible)`,

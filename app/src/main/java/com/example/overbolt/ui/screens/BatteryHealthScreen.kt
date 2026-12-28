@@ -37,6 +37,16 @@ import java.util.Locale
  * =========================================================================================
  * TAB 4: BATTERY HEALTH, OBD-II BASELINE VAULT, 96-CELL INSPECTOR & INDEPENDENT MECHANIC FINDER
  * =========================================================================================
+ *
+ * [L3 Basic] Shows your EV battery state of health (SOH%), individual cell voltages, 12V battery
+ * guard, fault code lookup, and nearby independent EV repair shop search.
+ *
+ * [L2 Intermediate] Tracks auto-advancing Baseline Vault mileage across 12V disconnects, scans
+ * all 96 BECM cell groups on demand, and decodes GM Mode 22 / OBD-II diagnostic trouble codes.
+ *
+ * [L1 Advanced] Computes SOH from BECM `2245F9` Ah (`Ah * 0.352 / 65.0`) without fabricating
+ * unverified 100% values, flags `> 40 mV` cell delta under the 8-year / 100k-mile warranty, and
+ * guards Mode 04 DTC clearing behind explicit driver action.
  */
 @Composable
 fun BatteryHealthScreen(
@@ -436,10 +446,10 @@ fun BatteryHealthScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("${info.code} — ${info.title}", style = MaterialTheme.typography.titleSmall, color = BoltElectricCyan)
+                            Text("${info.code} - ${info.title}", style = MaterialTheme.typography.titleSmall, color = BoltElectricCyan)
                             Text(info.plainEnglishCause, style = MaterialTheme.typography.bodySmall, color = CockpitTextSecondary)
                             Text(
-                                text = "HV Warranty Eligible: ${if (info.coveredBy8Yr100kHvWarranty) "YES (8yr/100k)" else "No — Independent EV shop recommended"}",
+                                text = "HV Warranty Eligible: ${if (info.coveredBy8Yr100kHvWarranty) "YES (8yr/100k)" else "No - Independent EV shop recommended"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (info.coveredBy8Yr100kHvWarranty) RegenEmerald else ThermalAmber
                             )
@@ -478,7 +488,7 @@ private fun Save23kBaselineDialog(
     onDismiss: () -> Unit,
     onSave: (Double, Double, Double, Double, Double, Double, Double) -> Unit
 ) {
-    // Only pre-fill real saved or live OBD values — NEVER fake placeholder numbers!
+    // Only pre-fill real saved or live OBD values; never inject fake placeholder numbers.
     var tripMi by remember { mutableStateOf(initialMiles?.let { String.format(Locale.US, "%.1f", it) } ?: "") }
     var eff by remember { mutableStateOf(initialEff?.let { String.format(Locale.US, "%.1f", it) } ?: "") }
     var odo by remember { mutableStateOf(initialOdo?.let { String.format(Locale.US, "%.1f", it) } ?: "") }
@@ -494,7 +504,7 @@ private fun Save23kBaselineDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = if (initialOdo != null) "Live OBD / saved odometer pre-filled. Enter your untouched Bolt dash Trip & mi/kWh."
-                    else "OBD odometer not yet received — type values directly from your Bolt dash or connect Vgate 2S first.",
+                    else "OBD odometer not yet received; type values directly from your Bolt dash or connect Vgate 2S first.",
                     style = MaterialTheme.typography.bodySmall,
                     color = CockpitTextSecondary
                 )

@@ -1,5 +1,6 @@
 package com.example.overbolt.network
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -18,21 +20,20 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import com.example.overbolt.config.OverBoltBranding
 
 /**
  * =========================================================================================
- * GITHUB RELEASES IN-APP SELF-UPDATER (SELF-DISTRIBUTED OPEN-SOURCE EDITION)
+ * GITHUB RELEASES DIRECT IN-APP UPDATER (CHANNEL_DIRECT)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Because OverBolt OS is distributed directly via GitHub Releases (not Google Play), this
- * updater lets users:
- *  1. Query the public GitHub Releases REST API (`GET /repos/{owner}/{repo}/releases`) to
- *     find the newest APK build (including our rolling `latest` pre-release from CI).
- *  2. Stream the `.apk` directly into `cacheDir/updates/` with live download progress,
- *     verifying that the download URL belongs strictly to an HTTPS GitHub domain.
- *  3. Hand the downloaded APK to Android's native system package installer via `FileProvider`,
- *     triggering an in-place update that preserves all Room trips, charges, and settings.
+ * [L3 Basic] Checks GitHub Releases so drivers can download and install newer APK builds directly
+ * inside the app without hunting through browser tabs.
+ * [L2 Intermediate] Queries `GET /repos/{owner}/{repo}/releases`, stages the APK into scoped app
+ * cache (`cacheDir/updates/`), and hands off a `FileProvider` URI using `REQUEST_INSTALL_PACKAGES`.
+ * [L1 Advanced] Evaluates all non-draft candidates by highest monotonic `versionCode` (then ISO
+ * timestamp) and validates archive `packageName`, non-downgrade version, and SHA-256 signing certs
+ * before invoking Android's system package installer.
  */
 data class GitHubReleaseUpdateInfo(
     val repoSlug: String,
@@ -61,6 +62,19 @@ sealed class GitHubUpdateUiState {
     data class Error(val message: String) : GitHubUpdateUiState()
 }
 
+data class ApkCompatibilityResult(
+    val isCompatible: Boolean,
+    val isSignatureMismatch: Boolean = false,
+    val errorMessage: String? = null,
+    val archiveVersionCode: Long? = null,
+    val archiveVersionName: String? = null
+)
+
+enum class ApkInstallLaunchOutcome {
+    INSTALLER_LAUNCHED,
+    NEEDS_UNKNOWN_SOURCES_PERMISSION
+}
+
 class GitHubReleaseUpdater {
 
     private val apiClient: OkHttpClient = OkHttpClient.Builder()
@@ -68,7 +82,6 @@ class GitHubReleaseUpdater {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    // Separate client with generous read timeout for multi-megabyte APK downloads
     private val downloadClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(90, TimeUnit.SECONDS)
@@ -81,9 +94,8 @@ class GitHubReleaseUpdater {
      */
     fun normalizeRepoSlug(rawInput: String): String? {
         val cleaned = rawInput.trim()
-            .removePrefix("https://github.com/")
-            .removePrefix("http://github.com/")
-            .removePrefix("github.com/")
+            .replace(GITHUB_URL_PREFIX_REGEX, "")
+            .replace(Regex("^github\\.com/", RegexOption.IGNORE_CASE), "")
             .removeSuffix(".git")
             .trim('/')
         val parts = cleaned.split("/").filter { it.isNotBlank() }
@@ -91,7 +103,8 @@ class GitHubReleaseUpdater {
         val owner = parts[0]
         val repo = parts[1]
         val valid = Regex("^[A-Za-z0-9._-]+$")
-        return if (valid.matches(owner) && valid.matches(repo)) "$owner/$repo" else null
+        if (!valid.matches(owner) || !valid.matches(repo)) return null
+        return migrateLegacyRepoSlug("$owner/$repo")
     }
 
     suspend fun checkLatestRelease(
@@ -99,9 +112,14 @@ class GitHubReleaseUpdater {
         currentVersionCode: Int,
         currentVersionName: String
     ): Result<GitHubReleaseUpdateInfo> = withContext(Dispatchers.IO) {
+        if (!OverBoltBranding.allowUpdateChecker) {
+            return@withContext Result.failure(
+                IllegalStateException("Update checks and outbound release links are disabled in Unbranded Preview builds.")
+            )
+        }
         val slug = normalizeRepoSlug(rawRepoSlug)
             ?: return@withContext Result.failure(
-                IllegalArgumentException("Enter a valid GitHub repository as owner/repo (e.g. yourname/Overbolt-OS-Bolt-EV).")
+                IllegalArgumentException("Enter a valid GitHub repository as owner/repo (e.g. yourname/Overbolt-OS).")
             )
 
         runCatching {
@@ -268,8 +286,8 @@ class GitHubReleaseUpdater {
     }
 
     /**
-     * Streams a verified GitHub Release `.apk` into `cacheDir/updates/` with live 0..100% progress.
-     * Clears any previously cached update APK first so phone storage never grows over time.
+     * Downloads a GitHub Release APK asset over HTTPS into `context.cacheDir/updates/`,
+     * streaming progress (`0..100`) and validating APK/ZIP magic bytes before promoting.
      */
     suspend fun downloadApkToCache(
         context: Context,
@@ -277,25 +295,21 @@ class GitHubReleaseUpdater {
         fileName: String,
         onProgress: (Int) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
-        val parsedHost = runCatching { Uri.parse(apkUrl).host.orEmpty().lowercase() }.getOrDefault("")
-        val isTrustedGithubHost = apkUrl.startsWith("https://") && (
-            parsedHost == "github.com" ||
-                parsedHost.endsWith(".githubusercontent.com")
-            )
-        if (!isTrustedGithubHost) {
-            return@withContext Result.failure(
-                SecurityException("Refused APK download from non-GitHub host: $parsedHost")
-            )
-        }
-
         runCatching {
+            require(apkUrl.startsWith("https://")) {
+                "Blocked non-HTTPS APK download URL."
+            }
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-            // Remove older cached APKs before writing the new update
-            updatesDir.listFiles()?.forEach { it.delete() }
+            updatesDir.listFiles()?.forEach { old ->
+                if (old.isFile) old.delete()
+            }
 
-            val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val safeName = fileName.trim()
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .ifBlank { "OverBolt-OS-update.apk" }
                 .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
-            val targetFile = File(updatesDir, safeName)
+            val tempFile = File(updatesDir, "$safeName.part")
+            val finalFile = File(updatesDir, safeName)
 
             val request = Request.Builder()
                 .url(apkUrl)
@@ -303,62 +317,138 @@ class GitHubReleaseUpdater {
                 .header("User-Agent", "OverBolt-OS-Android-Updater")
                 .build()
 
+            onProgress(0)
             downloadClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     error("APK download failed (HTTP ${response.code}).")
                 }
-                val body = response.body ?: error("Empty response body from GitHub.")
+                val body = response.body ?: error("Empty response body from release server.")
                 val totalBytes = body.contentLength()
-                var downloadedBytes = 0L
-                var lastReportedPct = -1
+                var downloaded = 0L
+                var lastPct = -1
 
                 body.byteStream().use { input ->
-                    FileOutputStream(targetFile).use { output ->
+                    FileOutputStream(tempFile).use { output ->
                         val buffer = ByteArray(16 * 1024)
                         while (true) {
                             val read = input.read(buffer)
                             if (read == -1) break
                             output.write(buffer, 0, read)
-                            downloadedBytes += read
+                            downloaded += read
                             if (totalBytes > 0L) {
-                                val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                                if (pct != lastReportedPct) {
-                                    lastReportedPct = pct
+                                val pct = ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                if (pct != lastPct) {
+                                    lastPct = pct
                                     onProgress(pct)
                                 }
                             }
                         }
-                        output.flush()
+                        output.fd.sync()
                     }
                 }
             }
-            if (!targetFile.exists() || targetFile.length() < 1024L) {
-                error("Downloaded APK file appears incomplete.")
+
+            if (tempFile.length() < 100_000L) {
+                tempFile.delete()
+                error("Downloaded file is too small (${tempFile.length()} bytes) to be a valid OverBolt OS APK.")
+            }
+            val header = ByteArray(2)
+            tempFile.inputStream().use { it.read(header) }
+            if (header[0] != 0x50.toByte() || header[1] != 0x4B.toByte()) {
+                tempFile.delete()
+                error("Downloaded file failed APK ZIP-container validation.")
+            }
+            if (finalFile.exists()) finalFile.delete()
+            if (!tempFile.renameTo(finalFile)) {
+                error("Failed to stage APK update in cache.")
             }
             onProgress(100)
-            targetFile
+            finalFile
         }
     }
 
     /**
-     * Hands a cached `.apk` to Android's native Package Installer via `FileProvider`.
-     * First verifies package ID, versionCode, and SHA-256 signing certificate match so any
-     * signing key mismatch produces a clear backup-and-reinstall guide instead of Android's
-     * cryptic "App not installed" dialog.
+     * Checks whether a downloaded APK can update the installed OverBolt OS build in place
+     * (matching package ID, non-downgrade versionCode, and matching SHA-256 signing certificate).
      */
-    fun launchSystemApkInstaller(context: Context, apkFile: File): Result<String> = runCatching {
+    fun checkApkUpdateCompatibility(context: Context, apkFile: File): ApkCompatibilityResult {
         if (!apkFile.exists()) {
-            error("Update APK is no longer in cache. Please download again.")
+            return ApkCompatibilityResult(
+                isCompatible = false,
+                errorMessage = "Downloaded APK is missing from cache. Tap Install Update to download again."
+            )
+        }
+        val pm = context.packageManager
+        val sigFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
         }
 
-        // Pre-flight check: verify package ID, versionCode, and signing certificate match installed app
-        checkApkUpdateCompatibility(context, apkFile)?.let { mismatchReason ->
-            error(mismatchReason)
+        val archiveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.PackageInfoFlags.of(sigFlags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(apkFile.absolutePath, sigFlags)
+        } ?: return ApkCompatibilityResult(
+            isCompatible = false,
+            errorMessage = "Android could not parse the downloaded APK package header."
+        )
+
+        if (archiveInfo.packageName != context.packageName) {
+            return ApkCompatibilityResult(
+                isCompatible = false,
+                errorMessage = "APK packageId '${archiveInfo.packageName}' does not match installed '${context.packageName}'."
+            )
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
+        val installedInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(sigFlags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, sigFlags)
+        }
+
+        val installedCode = PackageInfoCompat.getLongVersionCode(installedInfo)
+        val archiveCode = PackageInfoCompat.getLongVersionCode(archiveInfo)
+        if (archiveCode < installedCode) {
+            return ApkCompatibilityResult(
+                isCompatible = false,
+                archiveVersionCode = archiveCode,
+                archiveVersionName = archiveInfo.versionName,
+                errorMessage = "Android blocks installing older build $archiveCode over newer installed build $installedCode."
+            )
+        }
+
+        val installedSigs = extractSignerSha256Set(installedInfo)
+        val archiveSigs = extractSignerSha256Set(archiveInfo)
+        if (installedSigs.isNotEmpty() && archiveSigs.isNotEmpty() && (installedSigs intersect archiveSigs).isEmpty()) {
+            val installedShort = installedSigs.firstOrNull()?.take(10) ?: "unknown"
+            val archiveShort = archiveSigs.firstOrNull()?.take(10) ?: "unknown"
+            return ApkCompatibilityResult(
+                isCompatible = false,
+                isSignatureMismatch = true,
+                archiveVersionCode = archiveCode,
+                archiveVersionName = archiveInfo.versionName,
+                errorMessage = "Signing key mismatch (Installed key $installedShort... vs Release APK key $archiveShort...). Export your Full Vault Backup (.json) below, uninstall this build once, and install the new APK cleanly."
+            )
+        }
+
+        return ApkCompatibilityResult(
+            isCompatible = true,
+            archiveVersionCode = archiveCode,
+            archiveVersionName = archiveInfo.versionName
+        )
+    }
+
+    /**
+     * Launches Android's system package installer via FileProvider, or opens the system
+     * "Install unknown apps" permission sheet if the user has not granted it yet.
+     */
+    fun launchSystemApkInstaller(context: Context, apkFile: File): Result<ApkInstallLaunchOutcome> = runCatching {
+        require(apkFile.exists()) { "Staged update APK not found." }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
             val settingsIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${context.packageName}")
@@ -366,7 +456,7 @@ class GitHubReleaseUpdater {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(settingsIntent)
-            return@runCatching "Enable 'Allow from this source' for OverBolt OS, then tap Install Downloaded APK."
+            return@runCatching ApkInstallLaunchOutcome.NEEDS_UNKNOWN_SOURCES_PERMISSION
         }
 
         val contentUri = FileProvider.getUriForFile(
@@ -376,70 +466,25 @@ class GitHubReleaseUpdater {
         )
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(contentUri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(installIntent)
-        "Launching Android installer for ${apkFile.name} (in-place update)..."
+        ApkInstallLaunchOutcome.INSTALLER_LAUNCHED
     }
 
-    /**
-     * Inspects the downloaded APK's manifest & SHA-256 signing certificate against the currently
-     * installed OverBolt OS package. Returns null if compatible, or a plain-English reason if
-     * Android's Package Installer would reject it with "App not installed".
-     */
-    private fun checkApkUpdateCompatibility(context: Context, apkFile: File): String? {
+    fun isSelfApkInstallDeclared(context: Context): Boolean = runCatching {
         val pm = context.packageManager
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
+        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+            )
         } else {
             @Suppress("DEPRECATION")
-            PackageManager.GET_SIGNATURES
+            pm.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         }
-
-        val archiveInfo: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.PackageInfoFlags.of(flags.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
-        } ?: return "Downloaded APK could not be parsed (file may be corrupted). Try downloading again."
-
-        if (archiveInfo.packageName != context.packageName) {
-            return "APK package mismatch (${archiveInfo.packageName} != ${context.packageName})."
-        }
-
-        val installedInfo: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(context.packageName, flags)
-        }
-
-        val installedCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            installedInfo.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            installedInfo.versionCode.toLong()
-        }
-        val archiveCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            archiveInfo.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            archiveInfo.versionCode.toLong()
-        }
-        if (archiveCode < installedCode) {
-            return "Cannot downgrade from versionCode $installedCode to $archiveCode."
-        }
-
-        val installedCerts = extractSignerSha256Set(installedInfo)
-        val archiveCerts = extractSignerSha256Set(archiveInfo)
-        if (installedCerts.isNotEmpty() && archiveCerts.isNotEmpty() && installedCerts != archiveCerts) {
-            val curShort = installedCerts.first().take(10)
-            val newShort = archiveCerts.first().take(10)
-            return "Signing key changed ($curShort... -> $newShort...). Export your Vault JSON backup first, uninstall old OverBolt OS once, then install the new APK from GitHub Releases. Future updates will install in-place automatically."
-        }
-        return null
-    }
+        pkgInfo.requestedPermissions?.contains(Manifest.permission.REQUEST_INSTALL_PACKAGES) == true
+    }.getOrDefault(false)
 
     private fun extractSignerSha256Set(info: PackageInfo): Set<String> {
         val rawSigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -476,4 +521,35 @@ class GitHubReleaseUpdater {
         }
         extractSignerSha256Set(info).firstOrNull()?.take(10)
     }.getOrNull()
+
+    companion object {
+        const val CURRENT_REPO_SLUG = "RogueTKSystems/Overbolt-OS"
+        private val LEGACY_REPO_SLUGS = setOf(
+            "RogueTK26/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform",
+            "RogueTK26/Overbolt-OS",
+            "RogueTKSystems/Overbolt-OS-Bolt-EV-Telemetry-Sentry-Tax-Arbitrage-Platform"
+        )
+
+        private val GITHUB_URL_PREFIX_REGEX =
+            Regex("^https?://(?:www\\.)?github\\.com/", RegexOption.IGNORE_CASE)
+
+        /**
+         * Automatically remaps saved/legacy repository slugs or URLs to the current
+         * `RogueTKSystems/Overbolt-OS` repo so existing devices keep finding updates with zero manual re-entry.
+         */
+        fun migrateLegacyRepoSlug(slug: String): String {
+            val trimmed = slug.trim()
+            if (trimmed.isEmpty()) return ""
+            val cleaned = trimmed
+                .replace(GITHUB_URL_PREFIX_REGEX, "")
+                .replace(Regex("^github\\.com/", RegexOption.IGNORE_CASE), "")
+                .removeSuffix(".git")
+                .trim('/')
+            return if (LEGACY_REPO_SLUGS.any { it.equals(cleaned, ignoreCase = true) }) {
+                CURRENT_REPO_SLUG
+            } else {
+                trimmed
+            }
+        }
+    }
 }

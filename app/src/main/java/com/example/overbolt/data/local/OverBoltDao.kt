@@ -10,17 +10,15 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ROOM DATA ACCESS OBJECT (DAO)
+ * OVERBOLT OS - ROOM DATA ACCESS OBJECT (DAO)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF A DAO:
- * A DAO is a menu of database operations. Instead of writing raw SQLite boilerplate everywhere,
- * we write clean Kotlin function signatures with `@Query` or `@Insert`.
- *
- * - Functions returning `Flow<List<...>>` are REACTIVE: whenever a new trip or charging session
- *   is saved, Jetpack Compose automatically refreshes the screen without manual reload buttons!
- * - Functions marked `suspend` run asynchronously on a background thread using Kotlin Coroutines
- *   so the UI stays buttery smooth at 120Hz on your OnePlus 13.
+ * [L3 Basic] Defines the SQL queries and save operations for trips, chargers, battery logs,
+ * dash cam clips, shift audits, and custody records.
+ * [L2 Intermediate] Combines reactive `Flow<List<...>>` observers for instant Compose UI
+ * updates with `suspend` one-shot queries for background exports and calculations.
+ * [L1 Advanced] Executes indexed SQLite lookups across IRS effective-date ranges and conflict-safe
+ * `OnConflictStrategy.REPLACE` upserts with zero main-thread blocking.
  */
 @Dao
 interface OverBoltDao {

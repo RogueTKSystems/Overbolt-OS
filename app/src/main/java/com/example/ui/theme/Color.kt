@@ -4,14 +4,15 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * =========================================================================================
- * OVERBOLT OS — PRECISION AUTOMOTIVE COCKPIT COLOR PALETTE
+ * OVERBOLT OS - PRECISION AUTOMOTIVE COCKPIT COLOR PALETTE
  * =========================================================================================
  *
- * BEGINNER NOTE:
- * In Jetpack Compose, colors are stored as 32-bit hex values: 0xAARRGGBB
- * (AA = Alpha/Opacity FF means 100% solid, RR = Red, GG = Green, BB = Blue).
- * Keeping all colors centralized here makes it easy to stay consistent across every screen
- * and avoids hardcoding hex strings inside UI widgets.
+ * [L3 Basic] Stores every dark cockpit surface, text, and alert color in one central file
+ * so screens never duplicate magic hex numbers.
+ * [L2 Intermediate] Defines Jetpack Compose `Color(0xAARRGGBB)` ARGB constants tuned for
+ * night cabin contrast (CarbonObsidian, BoltElectricCyan, RegenEmerald, FaultCrimson).
+ * [L1 Advanced] Feeds semantic `darkColorScheme` Material 3 tokens while keeping domain alert
+ * thresholds visually distinguishable for rapid automotive glances.
  */
 
 // Deep Carbon & Gunmetal Cockpit Surfaces (Easy on the eyes inside a dark car cabin at night)

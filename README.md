@@ -1,4 +1,6 @@
-# OverBolt OS
+# OverBolt OS™
+
+**Published by Rogue TK Systems™**
 
 ![OverBolt OS Banner](docs/assets/overbolt_github_banner.jpg)
 
@@ -14,9 +16,9 @@
 
 ## Early Alpha Status & Testing Notice
 
-> **EARLY ALPHA — IN ACTIVE DEVELOPMENT & BENCH TESTING**
+> **EARLY ALPHA: IN ACTIVE DEVELOPMENT & BENCH TESTING**
 >
-> OverBolt OS is currently in **Early Alpha**. The entire Android application compiles cleanly, uses real Android hardware/network APIs (CameraX, BiometricPrompt, BLE GATT, Room SQLite, DataStore, OkHttp, ZXing QR, AudioManager, GPS/Accelerometer), and contains zero hardcoded secrets—however, **many hardware-dependent flows have not yet been fully road-tested end-to-end across every device combination**.
+> OverBolt OS™ is currently in **Early Alpha**. The entire Android application compiles cleanly, uses real Android hardware/network APIs (CameraX, BiometricPrompt, BLE GATT, Room SQLite, DataStore, OkHttp, ZXing QR, AudioManager, GPS/Accelerometer), and contains zero hardcoded secrets; however, **many hardware-dependent flows have not yet been fully road-tested end-to-end across every device combination**.
 >
 > Expect rough edges, evolving screens, and occasional bug fixes as live testing progresses. Always bench-test OBD2 polling, ESP32-S3 wiring, Sentry triggers, and Traffic Stop Practice Drills while **safely parked** before relying on any feature on the road.
 
@@ -24,17 +26,17 @@
 
 ## How This Project Was Built (AI-Authored Codebase)
 
-In the spirit of complete open-source transparency: **OverBolt OS was built almost entirely by an AI software engineering assistant**—covering the Kotlin & Jetpack Compose Android application, Room SQLite database, DataStore preferences, BLE OBD2 client, CameraX Sentry & Traffic Stop pipelines, pluggable dash cam adapters, ESP32-S3 C++ firmware, Amazfit Zepp OS watch companion, GitHub Actions CI/CD workflows, and documentation.
+In the spirit of complete open-source transparency: **OverBolt OS™ was built almost entirely by an AI software engineering assistant**, covering the Kotlin & Jetpack Compose Android application, Room SQLite database, DataStore preferences, BLE OBD2 client, CameraX Sentry & Traffic Stop pipelines, pluggable dash cam adapters, ESP32-S3 C++ firmware, Amazfit Zepp OS watch companion, GitHub Actions CI/CD workflows, and documentation.
 
-The repository owner served as product director and architect—defining real-world requirements for their personal 2021 Chevrolet Bolt EV + 7-device hardware stack, specifying edge cases, safety guards, and UX flows, and folding an earlier unreleased personal EV project into OverBolt OS. Because the codebase is AI-generated and in **Early Alpha**, contributors and tinkerers are warmly encouraged to **read the beginner-friendly inline comments, review the code, open issues, and fork freely**.
+The repository owner served as product director and architect, defining real-world requirements for their personal 2021 Chevrolet Bolt EV + 7-device hardware stack, specifying edge cases, safety guards, and UX flows, and folding an earlier unreleased personal EV project into OverBolt OS™. Because the codebase is AI-generated and in **Early Alpha**, contributors and tinkerers are warmly encouraged to **read the inline comments, review the code, open issues, and fork freely**.
 
 ---
 
-> **Comprehensive Illustrated Handbook & Technical Manual (24-Page Two-Section PDF):** View [`docs/OverBolt_OS_Showcase.pdf`](docs/OverBolt_OS_Showcase.pdf) (also mirrored at [`OverBolt_OS_Showcase.pdf`](OverBolt_OS_Showcase.pdf) and bundled offline inside **Vault → Download OverBolt OS Handbook (PDF)** — dedicated to the public domain under **CC0 1.0**). **Section 1 (Pages 1–5)** delivers the crisp executive overview, 6-tab navigation map, 7-device topology, and complete v2.1 changelog; **Section 2 (Pages 6–24)** is a deep 19-chapter technical & power-user operations manual detailing every 2021 Bolt EV CAN header/hex formula, Android Auto 10.2" Video Theater mode, user setting, ESP32-S3 pinout, and troubleshooting recipe.
+> **Comprehensive Illustrated Handbook & Technical Manual (24-Page Two-Section PDF):** View [`docs/OverBolt_OS_Showcase.pdf`](docs/OverBolt_OS_Showcase.pdf) (also mirrored at [`OverBolt_OS_Showcase.pdf`](OverBolt_OS_Showcase.pdf) and bundled offline inside **Vault → Download OverBolt OS Handbook (PDF)**; dedicated to the public domain under **CC0 1.0**). **Section 1 (Pages 1–5)** delivers the crisp executive overview, 6-tab navigation map, 7-device topology, and complete v2.1 changelog; **Section 2 (Pages 6–24)** is a deep 19-chapter technical & power-user operations manual detailing every 2021 Bolt EV CAN header/hex formula, Android Auto 10.2" Video Theater mode, user setting, ESP32-S3 pinout, and troubleshooting recipe.
 >
-> **Hardware Assembly & Connection Guide (Public Companion PDF):** View [`docs/OverBolt_OS_Hardware_Assembly_Manual_v2.2_Public.pdf`](docs/OverBolt_OS_Hardware_Assembly_Manual_v2.2_Public.pdf) — complete 2021 Bolt EV workbench BOM, Step 1 / Step 1B key-fob programming procedures (console pocket, 2-key door-cylinder fast-track, and 1-key 30-minute full relearn), LILYGO T-SIM7670G-S3 (H802) + HiLetgo 4-channel PC817 wiring schematic, stealth cabin power routing, and rooted in-car node setup.
+> **Hardware Assembly & Connection Guide (Public Companion PDF):** View [`docs/OverBolt_OS_Hardware_Assembly_Manual_v2.2_Public.pdf`](docs/OverBolt_OS_Hardware_Assembly_Manual_v2.2_Public.pdf): complete 2021 Bolt EV workbench BOM, Step 1 / Step 1B key-fob programming procedures (console pocket, 2-key door-cylinder fast-track, and 1-key 30-minute full relearn), LILYGO T-SIM7670G-S3 (H802) + HiLetgo 4-channel PC817 wiring schematic, stealth cabin power routing, and rooted in-car node setup.
 >
-> **Gemini Neon Live-Camera Hardware Coach & Disaster-Prevention Handoff (PDF + Prompt):** View [`docs/OverBolt_OS_Gemini_Neon_Live_Camera_Hardware_Coach.pdf`](docs/OverBolt_OS_Gemini_Neon_Live_Camera_Hardware_Coach.pdf) and [`docs/GEMINI_NEON_LIVE_CAMERA_HARDWARE_PROMPT.md`](docs/GEMINI_NEON_LIVE_CAMERA_HARDWARE_PROMPT.md) (also bundled offline inside **Vault → Neon Live Coach (PDF) / Copy Prompt** under **CC0 1.0**) — ready-to-paste Live Camera system prompt teaching first-time builders step-by-step with 7 multimeter gates and 12 visual red-alert stops.
+> **Gemini Neon Live-Camera Hardware Coach & Disaster-Prevention Handoff (PDF + Prompt):** View [`docs/OverBolt_OS_Gemini_Neon_Live_Camera_Hardware_Coach.pdf`](docs/OverBolt_OS_Gemini_Neon_Live_Camera_Hardware_Coach.pdf) and [`docs/GEMINI_NEON_LIVE_CAMERA_HARDWARE_PROMPT.md`](docs/GEMINI_NEON_LIVE_CAMERA_HARDWARE_PROMPT.md) (also bundled offline inside **Vault → Neon Live Coach (PDF) / Copy Prompt** under **CC0 1.0**): ready-to-paste Live Camera system prompt teaching first-time builders step-by-step with 7 multimeter gates and 12 visual red-alert stops.
 
 ---
 
@@ -47,7 +49,7 @@ OverBolt OS ships with **2021 Chevy Bolt EV Reference Rig** as the **default pro
 | Profile Preset | Target Setup | What Works Out of the Box |
 | :--- | :--- | :--- |
 | **2021 Bolt EV Reference Rig (Default)** | 2021 Chevrolet Bolt EV (66 kWh), OnePlus 13 + optional **OnePlus 9 Pro** in-car spare phone (wired USB-C or 10W–15W MagSafe/Qi wireless pad with 42°C Thermal Guard), Vgate BLE OBD2, AAWireless TWO+, IIWEY N5 4-Ch Wi-Fi cam, LILYGO ESP32-S3 + 1NCE SIM, Amazfit Balance 2 | Full 29-bit GM CAN PIDs, 96-cell battery health, IIWEY N5 Novatek HTTP sync, ESP32-S3 remote climate & key-fob lockout, Zepp OS watch companion, plus all camera & financial modes. |
-| **Universal Android & Any Car** | Any Android phone & any gas, hybrid, or EV | Phone GPS trips, Fuel Efficiency & IRS Tax Ledger (Estimate), ML Kit OCR receipts, Adaptive Sentry Mode (CameraX + GPS tow drift + shock), Passenger Care Guest Audio, Police Traffic Stop Mode + Social Auto-Poster, and Car Theater—with **zero extra hardware required**. |
+| **Universal Android & Any Car** | Any Android phone & any gas, hybrid, or EV | Phone GPS trips, Fuel Efficiency & IRS Tax Ledger (Estimate), ML Kit OCR receipts, Adaptive Sentry Mode (CameraX + GPS tow drift + shock), Passenger Care Guest Audio, Police Traffic Stop Mode + Social Auto-Poster, and Car Theater, with **zero extra hardware required**. |
 | **Custom Hardware Profile (Tinkerer)** | Your own vehicle + custom Wi-Fi dash cam + optional OBD2 / ESP32 / watch | Choose your vehicle name, pack kWh, speaker label, OBD protocol (`GM Bolt 29-bit`, `Standard OBD-II SAE J1979`, or `GPS Only`), and pluggable Dash Cam driver (**Novatek/IIWEY/VIOFO**, **BlackVue HTTP**, **Generic Custom HTTP/DIY**, or **Phone Cameras Only**). |
 
 ---
@@ -70,7 +72,7 @@ OverBolt OS ships with **2021 Chevy Bolt EV Reference Rig** as the **default pro
 ### 3. IRS Schedule C Tax Ledger, 6-Tab `.xlsx`, Dry-Run Schema v2.0.0 & MRE 902(14) PDF
 - **Trip, Odometer & FLSA/Custody Vault:** Classify Business, Commute, Personal, Medical, and Charity drives with dynamic IRS mileage rate sync ([`docs/irs_mileage_rates.json`](docs/irs_mileage_rates.json)) and manual overrides, plus generic PII-free local FLSA pre-shift timewarp audit and Multi-Gate Timing Firewall checklist.
 - **Time-Machine Catch-Up Importers:** Low-RAM streaming Google `Timeline.json` importer, ABRP/charging CSV importer, and 100% on-device **ML Kit OCR** for charger/gig screenshots (swappable via `ReceiptOcrProvider` for pure-FOSS F-Droid forks).
-- **6-Tab `.xlsx` Workbook, Dry-Run JSON v2.0.0 & Certified PDF (Updated):** Pure-Kotlin 6-tab Excel export (`Trips`, `Charging`, `BatteryHealth`, `OdometerVault`, `FLSA ShiftAudit`, `CustodyEvidence`), two-step SHA-256 dry-run validated `.overbolt.json` backup/restore, and tamper-evident **MRE 902(14)** certified PDF generator — exported via Android SAF Save Picker or optional WebDAV/NAS with zero hardcoded cloud accounts.
+- **6-Tab `.xlsx` Workbook, Dry-Run JSON v2.0.0 & Certified PDF (Updated):** Pure-Kotlin 6-tab Excel export (`Trips`, `Charging`, `BatteryHealth`, `OdometerVault`, `FLSA ShiftAudit`, `CustodyEvidence`), two-step SHA-256 dry-run validated `.overbolt.json` backup/restore, and tamper-evident **MRE 902(14)** certified PDF generator, exported via Android SAF Save Picker or optional WebDAV/NAS with zero hardcoded cloud accounts.
 
 ### 4. 96-Cell Battery Health, Auto-Advancing Baseline Vault, DCFC Cliffs & Frost Coach
 - **On-Demand 96-Cell BECM Scanner & Honest SOH (v2.1 Upgraded):** Dedicated **"Scan All 96 Bolt Cells (BECM 7E4)"** trigger with live `0..96` progress sweep (`0x4001`/`0x4041`), millivolt spread alerting, honest `2245F9` Ah SOH (`-- %` until BECM replies), plain-English GM DTC decoder/clearer, and **Independent EV Mechanic Finder** (Maps, EV Repair Directory, EV Service Guide, GetEVCar).
@@ -132,8 +134,8 @@ OverBolt OS ships with **2021 Chevy Bolt EV Reference Rig** as the **default pro
 ## Quick Start
 
 ### 1. Automatic GitHub Builds & Seamless In-Place APK Updates (No Play Store Needed!)
-Every push to `main` automatically runs `.github/workflows/android-build.yml`, increments `versionCode`, signs releases exclusively from encrypted GitHub Actions Secrets (`OVERBOLT_KEYSTORE_B64`, `OVERBOLT_KEYSTORE_PASSWORD`, `OVERBOLT_KEY_ALIAS`, `OVERBOLT_KEY_PASSWORD` — with an ephemeral generated debug keystore fallback on fork PRs where secrets are unavailable), builds both the **Android APK** (with the Amazfit Balance 2 `.zpk` pre-bundled inside) and standalone watch files, and publishes them to the rolling **`latest`** GitHub Release:
-- **1-Tap In-Place Update:** Download `OverBolt-OS-latest-release.apk` (once `OVERBOLT_KEYSTORE_*` secrets are configured for consistent in-place signing) or `OverBolt-OS-latest-debug.apk` from **Releases → `latest`** and tap **Update**. Because the signing key stays identical and `versionCode` increases every push, Android updates OverBolt OS in-place without uninstalling—preserving all Room SQLite trips, charging history, and settings!
+Every push to `main` automatically runs `.github/workflows/android-build.yml`, increments `versionCode`, signs releases exclusively from encrypted GitHub Actions Secrets (`OVERBOLT_KEYSTORE_B64`, `OVERBOLT_KEYSTORE_PASSWORD`, `OVERBOLT_KEY_ALIAS`, `OVERBOLT_KEY_PASSWORD`, with an ephemeral generated debug keystore fallback on fork PRs where secrets are unavailable), builds both the **Android APK** (with the Amazfit Balance 2 `.zpk` pre-bundled inside) and standalone watch files, and publishes them to the rolling **`latest`** GitHub Release:
+- **In-App 1-Tap OTA Update:** Open OverBolt OS -> **Vault** -> **Check GitHub for Updates** -> **Install Update**. Because the signing key stays identical and `versionCode` increases every push, Android updates OverBolt OS in place directly inside the app, preserving all Room SQLite trips, charging history, and settings!
 - **Auto-Update App (Obtainium):** Install the free open-source Android app **Obtainium**, paste your OverBolt OS GitHub repository URL, and toggle **Include prereleases** ON. Obtainium will automatically check every new GitHub build and update OverBolt OS with 1 tap!
 - Tagged releases (`v*`) also publish stable versioned APKs, `.aab` bundles, and Watch `.zpk` archives under **Releases**.
 
@@ -165,7 +167,7 @@ Want to adapt OverBolt OS for a different EV, gas car, dash cam brand, or smartw
 | What You Want to Customize | Module Location |
 | :--- | :--- |
 | **Hardware Profiles & Presets** (Default Bolt EV, Generic Car, Custom Rig) | `app/src/main/java/com/example/overbolt/profiles/OverBoltHardwareProfile.kt` |
-| **Pluggable Dash Cam Drivers** (`DashCamProvider` — Novatek/IIWEY, BlackVue, Generic HTTP, Phone-Only) | `app/src/main/java/com/example/overbolt/profiles/PluggableDashCamAdapter.kt` |
+| **Pluggable Dash Cam Drivers** (`DashCamProvider`: Novatek/IIWEY, BlackVue, Generic HTTP, Phone-Only) | `app/src/main/java/com/example/overbolt/profiles/PluggableDashCamAdapter.kt` |
 | **Verified 2021 Bolt EV CAN-Bus PIDs & Strict Echo Validation** | `app/src/main/java/com/example/overbolt/obd/BoltObdPidDictionary.kt` |
 | **Dual-Radio Vgate 2S BLE 5.2 + Classic SPP OBD2 Client & 12V Guard** | `app/src/main/java/com/example/overbolt/obd/BoltObdBleClient.kt` |
 | **Native Android Auto CarAppLibrary Service & Dash Screens** | `app/src/main/java/com/example/overbolt/auto/OverBoltCarAppService.kt` & `OverBoltCarScreens.kt` |
@@ -194,8 +196,13 @@ Want to adapt OverBolt OS for a different EV, gas car, dash cam brand, or smartw
 
 ## Privacy, Security & Dual Licensing
 
-- **Privacy Policy:** 100% local-first Room & DataStore storage with zero developer cloud servers, zero ads, and zero telemetry — read [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md).
-- **Security Policy:** Report vulnerabilities privately — read [`SECURITY.md`](SECURITY.md).
+- **Privacy Policy:** 100% local-first Room & DataStore storage with zero developer cloud servers, zero ads, and zero telemetry: read [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md).
+- **Security Policy & Architecture:** Report vulnerabilities privately: read [`SECURITY.md`](SECURITY.md), [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md), and [`docs/security/SDR-0001-local-lan-and-ota-trust.md`](docs/security/SDR-0001-local-lan-and-ota-trust.md).
+- **Trademarks:** Read [`TRADEMARKS.md`](TRADEMARKS.md).
 - **Contributing & Fork Guide:** Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - **Code License:** **[Apache License, Version 2.0](LICENSE)**.
 - **Showcase PDF & Brand Artwork License:** **[CC0 1.0 Universal (Public Domain)](docs/assets/LICENSE-ART-CC0.txt)** (matching [`docs/LICENSE-DOCS-CC0.txt`](docs/LICENSE-DOCS-CC0.txt)).
+
+---
+
+**Published by Rogue TK Systems™** • OverBolt OS™ • Apache 2.0 & CC0 1.0

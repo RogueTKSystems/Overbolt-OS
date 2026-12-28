@@ -12,24 +12,15 @@ import kotlinx.coroutines.withContext
 
 /**
  * =========================================================================================
- * OVERBOLT OS — MASTER ROOM SQLITE DATABASE SINGLETON
+ * OVERBOLT OS - MASTER ROOM SQLITE DATABASE SINGLETON
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * A "Singleton" means there is only ONE open connection to the SQLite database file
- * (`overbolt_os.db`) shared across the entire app. Opening multiple simultaneous database
- * files wastes RAM and risks file-lock crashes.
- *
- * On first launch, `seedReferenceTablesIfEmpty()` inserts strictly factual/configuration
- * reference tables:
- *  - Official IRS Standard Mileage Rates (2022–2026, including 2026 $0.725/mi)
- *  - Your 5 Job Profiles (Primary W-2 Commute, Instacart, DoorDash, Amazon Flex, Personal)
- *  - Starter Time-of-Use (TOU) rate template slots (editable and archivable with effective dates)
- * It does NOT fabricate fake trips or fake charging records—your ledger stays 100% authentic!
- *
- * NON-DESTRUCTIVE MIGRATION GUARANTEE (v2 -> v3):
- * `MIGRATION_2_3` creates the new `shift_audit_logs` and `custody_day_records` tables in place
- * so in-place APK upgrades from GitHub Releases NEVER wipe your live 2021 Bolt EV driving data.
+ * [L3 Basic] Stores all driving trips, charging sessions, IRS mileage rates, battery health
+ * snapshots, shift audits, and custody logs in a single offline SQLite database.
+ * [L2 Intermediate] Manages Room schema `version = 4` using explicit lossless migrations
+ * (`MIGRATION_2_3`, `MIGRATION_3_4`) and reference-only seeding (`seedReferenceTablesIfEmpty`).
+ * [L1 Advanced] Strictly bans `fallbackToDestructiveMigration` (preserving existing user
+ * vaults across in-place APK upgrades) and repairs split-year IRS 2022/2026 rules losslessly.
  */
 @Database(
     entities = [

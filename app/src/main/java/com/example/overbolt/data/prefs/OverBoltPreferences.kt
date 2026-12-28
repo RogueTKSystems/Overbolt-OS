@@ -14,8 +14,12 @@ import kotlinx.coroutines.flow.map
 
 /**
  * =========================================================================================
- * OVERBOLT OS — DATASTORE USER, HARDWARE, SENTRY, CARE & TRAFFIC STOP PREFERENCES
+ * OVERBOLT OS: DATASTORE USER, HARDWARE, SENTRY, CARE & TRAFFIC STOP PREFERENCES
  * =========================================================================================
+ * [L3 Basic] Stores all user configuration switches locally on the phone so settings survive app restarts.
+ * [L2 Intermediate] Backed by Jetpack Preferences DataStore exposed as a reactive `Flow<OverBoltSettings>`.
+ * [L1 Advanced] Uses single-writer atomic `edit {}` transactions with range clamping (such as `1..123 mph`
+ * video interlock thresholds and port bounds) and lossless `_preserved_future_data` round-tripping.
  */
 private val Context.overBoltDataStore by preferencesDataStore(name = "overbolt_os_settings")
 
@@ -89,8 +93,10 @@ data class OverBoltSettings(
     val theaterAudioGainPercent: Int = 100,
     val theaterSoftwareProjectionFix: Boolean = false,
     val theaterAutoAudioOnlyWhenDriving: Boolean = true,
+    val theaterVideoCutoffSpeedMph: Int = 5,
     val theaterPassengerRightSplitEnabled: Boolean = false,
     val theaterPassengerSplitRatioPercent: Int = 50,
+    val preservedFutureDataJson: String = "",
 
     // Amazfit Balance 2 (Zepp OS) Local Loopback Watch Bridge (127.0.0.1 only)
     val watchBridgeEnabled: Boolean = true,
@@ -268,8 +274,10 @@ class OverBoltPreferences(private val context: Context) {
         val THEATER_GAIN = intPreferencesKey("theater_gain")
         val THEATER_SW_LAYER = booleanPreferencesKey("theater_sw_layer")
         val THEATER_AUTO_AUDIO_DRIVE = booleanPreferencesKey("theater_auto_audio_drive")
+        val THEATER_VIDEO_CUTOFF_MPH = intPreferencesKey("theater_video_cutoff_mph")
         val THEATER_RIGHT_SPLIT = booleanPreferencesKey("theater_right_split")
         val THEATER_SPLIT_RATIO = intPreferencesKey("theater_split_ratio")
+        val PRESERVED_FUTURE_DATA_JSON = stringPreferencesKey("preserved_future_data_json")
 
         val WATCH_BRIDGE_ENABLED = booleanPreferencesKey("watch_bridge_enabled")
         val WATCH_BRIDGE_PORT = intPreferencesKey("watch_bridge_port")
@@ -404,7 +412,9 @@ class OverBoltPreferences(private val context: Context) {
         backupCustomUsername = prefs[Keys.BACKUP_USERNAME] ?: "",
         backupCustomPasswordOrToken = prefs[Keys.BACKUP_SECRET] ?: "",
         irsRatesFeedUrl = prefs[Keys.IRS_FEED_URL] ?: "",
-        githubUpdateRepoSlug = prefs[Keys.GITHUB_UPDATE_REPO] ?: "",
+        githubUpdateRepoSlug = com.example.overbolt.network.GitHubReleaseUpdater.migrateLegacyRepoSlug(
+            prefs[Keys.GITHUB_UPDATE_REPO] ?: ""
+        ),
         homeBaselineRatePerKwh = prefs[Keys.HOME_RATE] ?: 0.16,
         manualGasFallbackPrice = prefs[Keys.GAS_PRICE] ?: 3.49,
         manualGasStationName = prefs[Keys.GAS_STATION] ?: "Local Regular 87 Reference",
@@ -418,8 +428,10 @@ class OverBoltPreferences(private val context: Context) {
         theaterAudioGainPercent = (prefs[Keys.THEATER_GAIN] ?: 100).coerceIn(100, 150),
         theaterSoftwareProjectionFix = prefs[Keys.THEATER_SW_LAYER] ?: false,
         theaterAutoAudioOnlyWhenDriving = prefs[Keys.THEATER_AUTO_AUDIO_DRIVE] ?: true,
+        theaterVideoCutoffSpeedMph = (prefs[Keys.THEATER_VIDEO_CUTOFF_MPH] ?: 5).coerceIn(1, 123),
         theaterPassengerRightSplitEnabled = prefs[Keys.THEATER_RIGHT_SPLIT] ?: false,
         theaterPassengerSplitRatioPercent = prefs[Keys.THEATER_SPLIT_RATIO] ?: 50,
+        preservedFutureDataJson = prefs[Keys.PRESERVED_FUTURE_DATA_JSON] ?: "",
         watchBridgeEnabled = prefs[Keys.WATCH_BRIDGE_ENABLED] ?: true,
         watchBridgePort = prefs[Keys.WATCH_BRIDGE_PORT] ?: 8765,
         watchBridgeToken = prefs[Keys.WATCH_BRIDGE_TOKEN] ?: "",
@@ -561,8 +573,10 @@ class OverBoltPreferences(private val context: Context) {
             prefs[Keys.THEATER_GAIN] = updated.theaterAudioGainPercent
             prefs[Keys.THEATER_SW_LAYER] = updated.theaterSoftwareProjectionFix
             prefs[Keys.THEATER_AUTO_AUDIO_DRIVE] = updated.theaterAutoAudioOnlyWhenDriving
+            prefs[Keys.THEATER_VIDEO_CUTOFF_MPH] = updated.theaterVideoCutoffSpeedMph.coerceIn(1, 123)
             prefs[Keys.THEATER_RIGHT_SPLIT] = updated.theaterPassengerRightSplitEnabled
             prefs[Keys.THEATER_SPLIT_RATIO] = updated.theaterPassengerSplitRatioPercent
+            prefs[Keys.PRESERVED_FUTURE_DATA_JSON] = updated.preservedFutureDataJson
             prefs[Keys.WATCH_BRIDGE_ENABLED] = updated.watchBridgeEnabled
             prefs[Keys.WATCH_BRIDGE_PORT] = updated.watchBridgePort.coerceIn(1024, 65535)
             prefs[Keys.WATCH_BRIDGE_TOKEN] = updated.watchBridgeToken

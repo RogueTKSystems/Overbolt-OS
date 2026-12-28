@@ -31,29 +31,18 @@ import kotlin.math.sqrt
 
 /**
  * =========================================================================================
- * OVERBOLT OS — 3-LAYER MOVEMENT DETECTOR, HARDWARE HEALTH GUARD & FALSE-POSITIVE SHIELD
+ * OVERBOLT OS - 3-LAYER MOVEMENT DETECTOR, HARDWARE HEALTH GUARD & FALSE-POSITIVE SHIELD
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * How does a phone parked on a dashboard know the difference between wind shaking the car,
- * your daughter walking up to grab her backpack, and a tow truck lifting the car?
- * This monitor combines four real hardware signals:
+ * [L3 Basic] Detects parked car bumps, tow drift, phone overheating, and low 12V battery while
+ * pausing false alarms when trusted family devices are nearby.
  *
- *   1. Accelerometer Tilt & Shock (`Sensor.TYPE_ACCELEROMETER`):
- *      At rest, Earth's gravity pulls downward at 1.0G (`9.81 m/s²`). We calculate the total
- *      3D vector magnitude `sqrt(x² + y² + z²) / 9.81` and watch for sudden deviation
- *      (`deltaG >= shockThresholdG`) caused by a door slam, glass smash, or tow jack.
- *   2. GPS Parked Geofence Drift (`LocationManager` + Haversine formula):
- *      The moment Sentry arms, we save your parked GPS anchor. If the car drifts more than
- *      your chosen radius (e.g. 35 meters) — even with the ignition OFF on a flatbed tow
- *      truck — a theft emergency video clip is immediately recorded and sent!
- *   3. Thermal, Phone Battery & 12V Protection Guard:
- *      Parked dashboards get hot in summer sun. We read Android's sticky `ACTION_BATTERY_CHANGED`
- *      broadcast and auto-pause Sentry above 45°C, below 20% unplugged phone battery, or if
- *      your EV's 12V auxiliary battery drops under 12.2V.
- *   4. False-Positive Shield (Trusted BLE Allowlist & Timed Family Pass):
- *      Before alerting on camera motion, we check whether a trusted phone/watch BLE device is
- *      nearby or whether you granted a timed "Family Pass" (10m / 30m) from your phone or watch.
+ * [L2 Intermediate] Combines `Sensor.TYPE_ACCELEROMETER` shock delta-G, `LocationManager`
+ * Haversine tow-drift radius, `ACTION_BATTERY_CHANGED` thermal/battery cutoffs (`42C` wireless
+ * / `45C` sun), and timed Family Pass / Trusted BLE allowlists.
+ *
+ * [L1 Advanced] Monitors 3D vector acceleration relative to `GRAVITY_EARTH` with 20s/30s
+ * hysteresis windows and enforces 12.2V auxiliary protection before background capture continues.
  */
 data class SentryHardwareGuardState(
     val phoneBatteryPercent: Int = 100,

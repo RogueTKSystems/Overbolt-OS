@@ -33,6 +33,15 @@ import java.util.Locale
  * =========================================================================================
  * LOW-POWER BACKGROUND GEOFENCE & BLUETOOTH AUTO-TRIP CONTROL CARD (TRIPS SCREEN)
  * =========================================================================================
+ *
+ * [L3 Basic] Lets you enable automatic trip recording when driving and pin custom geofences
+ * such as work, home, or favorite chargers.
+ *
+ * [L2 Intermediate] Configures Bluetooth ACL car triggers, runtime location/BT permissions,
+ * GPS/manual geofence tags, and the live standby/recording/grace-debounce banner on Trips.
+ *
+ * [L1 Advanced] Binds `ActivityResultContracts.RequestMultiplePermissions()` directly to
+ * `AutoTripAndGeofenceCoordinator` state flows with full adaptive width handling.
  */
 @Composable
 fun BackgroundAutoTripAndGeofenceCard(

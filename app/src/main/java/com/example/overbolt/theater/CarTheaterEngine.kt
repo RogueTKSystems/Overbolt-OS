@@ -19,30 +19,19 @@ import android.widget.LinearLayout
 
 /**
  * =========================================================================================
- * OVERBOLT OS — CAR DISPLAY VIDEO THEATER ENGINE, LAG TUNER & A/V SYNC BRIDGE
+ * OVERBOLT OS - CAR DISPLAY VIDEO THEATER ENGINE, LAG TUNER & A/V SYNC BRIDGE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF HOW THIS MAKES YOUTUBE & VIDEO WORK ON YOUR 2021 BOLT DASH:
- * 1. TWO PROJECTION PATHS (ZERO HACKY PERMISSIONS):
- *    - Path A (Android Auto + AAWireless TWO+): `MainActivity` declares Android 15+'s
- *      `CAR_LAUNCHER` category and adapts automatically to widescreen 10.2" landscape when
- *      opened on the Bolt dash.
- *    - Path B (Secondary / External Display): `CarDisplayProjectionManager` uses Android's
- *      standard `DisplayManager` + `Presentation` API to project the video full-screen onto
- *      any connected secondary car/external screen while keeping controls on your OnePlus 13!
+ * [L3 Basic] Lets parked drivers watch video streams smoothly on an external or Android Auto
+ * display with slider controls for lip-sync and audio volume boost.
  *
- * 2. WHY WIRELESS VIDEO HAS LAG & HOW WE FIX IT IN REAL TIME:
- *    Projecting video wirelessly over AAWireless TWO+ (5GHz Wi-Fi Direct) + Bolt Bluetooth
- *    audio often causes two issues:
- *      (a) Frame drops / stutter (especially at 1080p60)
- *      (b) Audio/Video lip-sync drift (sound arrives 150ms–400ms earlier or later than lips!)
+ * [L2 Intermediate] Configures WebViews for desktop/mobile video sites, injects Web Audio API
+ * `DelayNode` (`-1000..+1000 ms`) and `GainNode` (`100..150%`) lag tuning, and detects USB-C or
+ * wireless `Presentation` displays while excluding Android Auto virtual displays.
  *
- *    `CarTheaterJsBridge` injects a live Web Audio API pipeline (`DelayNode` + `GainNode`)
- *    and video performance hooks directly into the playing `<video>` element so you can:
- *      - Shift audio sync from -1000 ms to +1000 ms in 25 ms increments
- *      - Boost quiet video audio from 100% up to 150%
- *      - Drop rendering load to 480p / 360p Low-Lag or pure Audio-Only mode
- *      - Measure real dropped frames (`getVideoPlaybackQuality()`) and tap 1-Click Auto-Fix!
+ * [L1 Advanced] Injects live `getVideoPlaybackQuality()` polling scripts, forces optional
+ * right-side split-screen Chrome/Google Maps layouts on secondary displays, and manages clean
+ * WebView destruction lifecycle on `Presentation.onStop()`.
  */
 
 data class VideoServicePreset(
@@ -61,7 +50,7 @@ enum class TheaterQualityMode(
         key = "AUTO",
         label = "Auto HD",
         shortBadge = "AUTO",
-        description = "Native video quality — best when parked on strong 5G/Wi-Fi"
+        description = "Native video quality - best when parked on strong 5G/Wi-Fi"
     ),
     SMOOTH_720P(
         key = "SMOOTH_720P",
@@ -85,7 +74,7 @@ enum class TheaterQualityMode(
         key = "AUDIO_ONLY",
         label = "Audio-Only",
         shortBadge = "AUDIO",
-        description = "Zero video frame lag — hides video canvas & keeps sound playing smoothly"
+        description = "Zero video frame lag - hides video canvas & keeps sound playing smoothly"
     );
 
     companion object {
@@ -412,7 +401,7 @@ class CarDisplayProjectionManager(private val context: Context) {
     /**
      * Returns true when a display is Android Auto's internal `CarAppService` virtual display.
      * Google's Android Auto host ONLY renders CarAppLibrary templates on that virtual display and
-     * discards arbitrary Presentation windows — so we must NEVER claim we are projecting video to it!
+     * discards arbitrary Presentation windows - so we must NEVER claim we are projecting video to it!
      */
     fun isAndroidAutoVirtualDisplay(display: Display): Boolean {
         val lower = (display.name ?: "").lowercase()
@@ -459,7 +448,7 @@ class CarDisplayProjectionManager(private val context: Context) {
         val externalDisplay = findExternalCarDisplay()
         if (externalDisplay == null) {
             val msg = if (hasCarAppVirtual) {
-                "Android Auto ('CarAppService') detected — Google blocks third-party video casting onto Android Auto's screen. Use YouTube via Chrome Custom Tab (uses your phone's Google account) or USB-C/Miracast display."
+                "Android Auto ('CarAppService') detected - Google blocks third-party video casting onto Android Auto's screen. Use YouTube via Chrome Custom Tab (uses your phone's Google account) or USB-C/Miracast display."
             } else {
                 "No physical USB-C/HDMI or Wireless Miracast display connected. Use Chrome Custom Tab (phone's Google account) or open Wireless Cast settings."
             }

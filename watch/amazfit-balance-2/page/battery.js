@@ -1,6 +1,6 @@
 /**
  * =========================================================================================
- * OVERBOLT WRIST — 96-CELL BATTERY HEALTH, 12V GUARD & FIFO POOL (ZEPP OS 3-5)
+ * OVERBOLT WRIST - 96-CELL BATTERY HEALTH, 12V GUARD & FIFO POOL (ZEPP OS 3-5)
  * =========================================================================================
  */
 import * as hmUI from '@zos/ui'

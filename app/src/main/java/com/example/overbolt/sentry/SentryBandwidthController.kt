@@ -8,25 +8,17 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS — GLOBAL BANDWIDTH POLICY & UNLIMITED SIM PRIORITY DATA GUARD
+ * OVERBOLT OS - GLOBAL BANDWIDTH POLICY & UNLIMITED SIM PRIORITY DATA GUARD
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Car cameras and live streams can burn through a limited cellular data plan in hours if
- * left unchecked. This controller acts as the single "traffic cop" for EVERY upload in the
- * app by querying Android's `ConnectivityManager` (`NET_CAPABILITY_NOT_METERED`) before
- * transmitting any bytes:
+ * [L3 Basic] Saves cellular data by queuing routine photos for Wi-Fi while letting urgent
+ * theft or Traffic Stop alerts go out immediately.
  *
- *   1. Conservative / Wi-Fi-First Mode (Default):
- *      Routine Sentry snapshots, motion photos, and backups stay safely queued in the local
- *      Room SQLite outbox until the phone reaches Home/Work Wi-Fi or syncs to your Primary
- *      Phone. Cellular data is STRICTLY reserved for real Theft Emergencies & Traffic Stops.
+ * [L2 Intermediate] Inspects `ConnectivityManager` (`NET_CAPABILITY_NOT_METERED`) and enforces
+ * Wi-Fi-First vs High-Bandwidth SIM rules with soft-throttle bitrate step-downs at the cap.
  *
- *   2. High-Bandwidth / Unlimited SIM Mode (e.g., Mint Mobile with X GB high-speed priority):
- *      Unlocks instant cellular snapshots, continuous rolling cloud backup, and on-demand
- *      Live View / Live Listen. As your monthly meter approaches your priority limit (default
- *      85% of e.g. 40 GB), it automatically steps down video bitrate (720p -> 480p) and
- *      pauses bulk backups so your carrier never throttles emergency alerts!
+ * [L1 Advanced] Evaluates deterministic `BandwidthDecision` policies across six transfer
+ * classes while guaranteeing unconditional cellular override for emergency alerts.
  */
 enum class OverBoltTransferClass {
     ROUTINE_SNAPSHOT,
@@ -106,7 +98,7 @@ class SentryBandwidthController(private val context: Context) {
 
     fun isLiveViewAllowedNow(settings: OverBoltSettings): Pair<Boolean, String> {
         val net = inspectNetwork()
-        if (!net.isConnected) return false to "Offline — waiting for Wi-Fi or cellular"
+        if (!net.isConnected) return false to "Offline - waiting for Wi-Fi or cellular"
         if (net.isUnmeteredWifi) return true to "Allowed via unmetered Wi-Fi (720p)"
         if (!settings.highBandwidthModeEnabled) {
             return false to "Enable High-Bandwidth Data Mode (Unlimited SIM) for cellular Live View/Listen"
@@ -130,7 +122,7 @@ class SentryBandwidthController(private val context: Context) {
             return BandwidthDecision(
                 action = BandwidthAction.QUEUE_FOR_WIFI,
                 recommendedBitrateLabel = "Local Queue",
-                reason = "No active internet — safely queued in local Room outbox.",
+                reason = "No active internet - safely queued in local Room outbox.",
                 countsAgainstCellularCap = false
             )
         }
@@ -139,7 +131,7 @@ class SentryBandwidthController(private val context: Context) {
             return BandwidthDecision(
                 action = BandwidthAction.SEND_NOW_WIFI,
                 recommendedBitrateLabel = "1080p/720p Full",
-                reason = "Unmetered Wi-Fi detected — dispatching immediately.",
+                reason = "Unmetered Wi-Fi detected - dispatching immediately.",
                 countsAgainstCellularCap = false
             )
         }
@@ -151,7 +143,7 @@ class SentryBandwidthController(private val context: Context) {
             return BandwidthDecision(
                 action = BandwidthAction.SEND_NOW_CELLULAR_EMERGENCY,
                 recommendedBitrateLabel = "720p Priority Emergency",
-                reason = "Emergency override — dispatching over cellular immediately.",
+                reason = "Emergency override - dispatching over cellular immediately.",
                 countsAgainstCellularCap = true
             )
         }
@@ -161,7 +153,7 @@ class SentryBandwidthController(private val context: Context) {
             return BandwidthDecision(
                 action = BandwidthAction.QUEUE_FOR_WIFI,
                 recommendedBitrateLabel = "Wi-Fi Outbox",
-                reason = "Wi-Fi-First Mode active — queued until Home/Work Wi-Fi or Primary Phone sync.",
+                reason = "Wi-Fi-First Mode active - queued until Home/Work Wi-Fi or Primary Phone sync.",
                 countsAgainstCellularCap = false
             )
         }
@@ -174,7 +166,7 @@ class SentryBandwidthController(private val context: Context) {
                         action = BandwidthAction.QUEUE_FOR_WIFI,
                         recommendedBitrateLabel = "Deferred (${settings.softThrottlePercent}% Cap)",
                         reason = if (softThrottled) {
-                            "Reached ${settings.softThrottlePercent}% of ${formatGb(settings.monthlyPriorityCapGb)} priority cap — pausing bulk backup until Wi-Fi."
+                            "Reached ${settings.softThrottlePercent}% of ${formatGb(settings.monthlyPriorityCapGb)} priority cap - pausing bulk backup until Wi-Fi."
                         } else {
                             "Continuous cellular backup toggle is OFF."
                         },
@@ -184,7 +176,7 @@ class SentryBandwidthController(private val context: Context) {
                     BandwidthDecision(
                         action = BandwidthAction.SEND_NOW_CELLULAR_HIGH_BW,
                         recommendedBitrateLabel = "720p High-BW",
-                        reason = "High-Bandwidth Unlimited SIM active — syncing continuous backup.",
+                        reason = "High-Bandwidth Unlimited SIM active - syncing continuous backup.",
                         countsAgainstCellularCap = true
                     )
                 }
@@ -202,9 +194,9 @@ class SentryBandwidthController(private val context: Context) {
                         action = BandwidthAction.SEND_NOW_CELLULAR_HIGH_BW,
                         recommendedBitrateLabel = if (softThrottled) "480p Eco-Stream" else "720p HD Live",
                         reason = if (softThrottled) {
-                            "Soft-throttle active (>=${settings.softThrottlePercent}% priority cap) — stepped down to 480p."
+                            "Soft-throttle active (>=${settings.softThrottlePercent}% priority cap) - stepped down to 480p."
                         } else {
-                            "High-Bandwidth Unlimited SIM — streaming 720p HD live."
+                            "High-Bandwidth Unlimited SIM - streaming 720p HD live."
                         },
                         countsAgainstCellularCap = true
                     )
@@ -215,7 +207,7 @@ class SentryBandwidthController(private val context: Context) {
                 BandwidthDecision(
                     action = BandwidthAction.SEND_NOW_CELLULAR_HIGH_BW,
                     recommendedBitrateLabel = if (softThrottled) "Compressed JPEG (60%)" else "HD JPEG (85%)",
-                    reason = "High-Bandwidth Unlimited SIM — pushing Sentry photo immediately.",
+                    reason = "High-Bandwidth Unlimited SIM - pushing Sentry photo immediately.",
                     countsAgainstCellularCap = true
                 )
             }

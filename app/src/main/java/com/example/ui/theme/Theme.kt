@@ -13,13 +13,14 @@ import androidx.core.view.WindowCompat
 
 /**
  * =========================================================================================
- * OVERBOLT OS — MATERIAL 3 AUTOMOTIVE DARK THEME
+ * OVERBOLT OS - MATERIAL 3 AUTOMOTIVE DARK THEME
  * =========================================================================================
  *
- * BEGINNER NOTE:
- * OverBolt OS intentionally locks into a high-contrast Automotive Cockpit Dark theme
- * (similar to modern EV infotainment systems) so your OnePlus 13 and 10.2" Bolt dash
- * never blind you during night drives or morning frost commutes.
+ * [L3 Basic] Applies the unified dark cockpit theme, typography, and card shapes across the app.
+ * [L2 Intermediate] Configures Material 3 `darkColorScheme`, `Shapes`, and `WindowCompat` light
+ * system-bar flags via `SideEffect`.
+ * [L1 Advanced] Uses `LocalView` window insets controllers outside Compose inspection mode so
+ * status and navigation icons remain legible against `CarbonObsidian` surfaces.
  */
 
 private val OverBoltDarkColorScheme = darkColorScheme(

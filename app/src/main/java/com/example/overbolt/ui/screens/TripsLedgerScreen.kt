@@ -35,6 +35,15 @@ import java.util.Locale
  * =========================================================================================
  * TAB 2: TRIPS & PRIUS IRS SCHEDULE C LEDGER (MileAudit Pro Core + EV Arbitrage)
  * =========================================================================================
+ *
+ * [L3 Basic] Logs all Business, Commute, Personal, Medical, and Charity drives with instant
+ * one-tap reclassification and clear comparisons against gasoline and Prius baselines.
+ *
+ * [L2 Intermediate] Integrates auto-trip geofence cards, Amazfit watch receipts, offline OCR
+ * receipt matching, and FLSA pre-shift Timewarp / private Custody logging.
+ *
+ * [L1 Advanced] Computes FIFO electricity cost vs dynamic historical IRS mileage deductions,
+ * enforces moving-vehicle edit lockouts, and scrolls filter chips horizontally without clipping.
  */
 @Composable
 fun TripsLedgerScreen(
@@ -143,7 +152,7 @@ fun TripsLedgerScreen(
                 BackgroundAutoTripAndGeofenceCard(viewModel = viewModel)
             }
 
-            // Filter Pills — horizontally scrollable so every chip stays crisp on one line
+            // Filter Pills: horizontally scrollable so every chip stays crisp on one line
             item {
                 Row(
                     modifier = Modifier

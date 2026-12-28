@@ -15,23 +15,17 @@ import java.util.concurrent.TimeUnit
 
 /**
  * =========================================================================================
- * OVERBOLT OS — TELEGRAM BOT, DISCORD WEBHOOK & SPARE-PHONE REMOTE DISPATCHER
+ * OVERBOLT OS - TELEGRAM BOT, DISCORD WEBHOOK & SPARE-PHONE REMOTE DISPATCHER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Instead of running a paid cloud server that stores your private car photos and videos,
- * OverBolt OS sends alerts DIRECTLY from your phone to YOUR own private Telegram Bot chat
- * and/or your own private Discord channel webhook using standard HTTPS (`OkHttpClient`).
+ * [L3 Basic] Sends Sentry photos, theft videos, and test alerts straight to your own private
+ * Telegram bot or Discord webhook with zero developer middleman servers.
  *
- * Why `withContext(Dispatchers.IO)`?
- *   Android forbids doing network requests on the Main UI thread (doing so freezes animations
- *   or throws `NetworkOnMainThreadException`). Wrapping every HTTP call in `Dispatchers.IO`
- *   moves uploads smoothly to a background worker thread while Compose stays 60fps.
+ * [L2 Intermediate] Runs OkHttp text (`sendMessage`) and multipart media (`sendPhoto` /
+ * `sendVideo` / Discord `files[0]`) uploads on `Dispatchers.IO`, plus spare-phone JSON sync.
  *
- * Supported targets:
- *  - Telegram Bot API: `sendMessage`, `sendPhoto`, `sendVideo` (supports up to 50 MB uploads)
- *  - Discord Webhook: JSON text or `multipart/form-data` with JPEG/MP4 file attachment
- *  - Spare Phone LAN/Cellular Sync: authenticated stop token & live status probe
+ * [L1 Advanced] Enforces extended upload write timeouts (`45s`), graceful text-only fallback
+ * when media is absent, and aggregated multi-target transfer accounting.
  */
 data class AlertDispatchResult(
     val ok: Boolean,

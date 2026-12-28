@@ -50,6 +50,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.diagnostics.OverBoltDebugLogger
 import com.example.overbolt.theater.*
 import com.example.overbolt.ui.OverBoltViewModel
@@ -66,18 +67,14 @@ import kotlin.math.roundToInt
  * CAR DISPLAY VIDEO THEATER (YOUTUBE, STREAMING & LOCAL VIDEO + LAG & A/V SYNC TUNER)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Designed specifically for your 2021 Chevrolet Bolt EV 10.2" dash (via AAWireless TWO+
- * Developer Mode + Android 15+ CAR_LAUNCHER, or secondary external Display Presentation):
- *   - 1-Tap Streaming Chips: YouTube, YT Music, Plex, Twitch, Tubi, Pluto TV, Netflix, Hulu,
- *     Custom URL, OR zero-permission Local Video Picker (MP4/MKV on your 512GB OnePlus 13!).
- *   - Live Lag Telemetry: Polls dropped video frames & buffer health every 2 seconds directly
- *     from the HTML5 video player, with a 1-Tap "Auto-Fix Lag" button!
- *   - Real Audio/Video Sync Adjustment (-1000 ms to +1000 ms) + Volume Boost (100%–150%) +
- *     Quality Downscaler (720p / 480p Low-Lag / 360p Ultra-Low / Audio-Only Zero-Lag Mode) +
- *     Software Projection Layer Toggle (fixes black-screen video over wireless dongles).
- *   - OBD2 Driving Safety Interlock: Automatically switches to Audio-Only when the Bolt shifts
- *     out of Park / exceeds 5 mph (while keeping podcast/YouTube audio playing cleanly!).
+ * [L3 Basic] Lets parked passengers watch streaming video or local MP4 files on the 10.2-inch
+ * dash display with one-tap lag auto-fix, A/V lip-sync sliders, and passenger right-side split.
+ *
+ * [L2 Intermediate] Supports signed-in MediaProjection dash mirroring, Chrome Custom Tabs App Link
+ * bypass, USB-C/HDMI Presentation, and configurable 1 to 123 mph audio-only safety interlock.
+ *
+ * [L1 Advanced] Evaluates live `isDrivingLocked` against `theaterVideoCutoffSpeedMph`, injects JS
+ * WebAudio/playback-rate tuning via `CarTheaterJsBridge`, and isolates Android Auto virtual displays.
  */
 @Composable
 fun CarTheaterScreen(
@@ -225,9 +222,10 @@ fun CarTheaterScreen(
         }
     }
 
-    // Safety interlock: if Bolt is moving (>5 mph) and auto-audio-only is enabled, force Audio-Only
+    // Safety interlock: if Bolt speed exceeds the configured threshold (1..123 mph, default 5) and auto-audio-only is enabled, force Audio-Only
+    val videoCutoffMph = settings.theaterVideoCutoffSpeedMph.coerceIn(1, 123)
     val drivingSafetyTriggered = settings.theaterAutoAudioOnlyWhenDriving &&
-        (telemetry.speedMph > 5.0 || (telemetry.gearPosition != "P" && telemetry.speedMph > 2.0))
+        telemetry.speedMph > videoCutoffMph.toDouble()
     val effectiveQualityMode = if (drivingSafetyTriggered) TheaterQualityMode.AUDIO_ONLY else qualityMode
 
     // Zero-permission Local Video File Picker (MP4/MKV/WEBM stored on your 512GB OnePlus 13)
@@ -417,7 +415,7 @@ fun CarTheaterScreen(
                     modifier = Modifier.fillMaxWidth().height(50.dp).testTag("theater_cast_bolt_dash_btn")
                 ) {
                     Icon(
-                        imageVector = if (isDashMirrorArmed) Icons.Default.StopScreenShare else Icons.Default.ScreenShare,
+                        imageVector = if (isDashMirrorArmed) Icons.Default.CastConnected else Icons.Default.Cast,
                         contentDescription = "Cast to Bolt Dash",
                         modifier = Modifier.size(18.dp)
                     )
@@ -455,7 +453,7 @@ fun CarTheaterScreen(
                     }
                 }
 
-                // SECONDARY DISPLAY PROJECTION / WIRELESS CAST / LOCAL VIDEO ROW (COMPACT PADDING — ZERO CLIPPING!)
+                // SECONDARY DISPLAY PROJECTION / WIRELESS CAST / LOCAL VIDEO ROW (COMPACT PADDING, ZERO CLIPPING)
                 val hasPhysicalExternal = detectedDisplays.any {
                     !it.isDefaultPhoneScreen && !projectionManager.isAndroidAutoVirtualDisplayName(it.name)
                 }
@@ -530,7 +528,7 @@ fun CarTheaterScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Bolt 10.2\" Dash Theater: $dashMirrorStatus — Open OverBolt OS on Android Auto -> tap 'Dash Video Theater (Parked)' to view live YouTube right on your Bolt screen!",
+                        text = "Bolt 10.2\" Dash Theater: $dashMirrorStatus. Open ${OverBoltBranding.appDisplayName} on Android Auto -> tap 'Dash Video Theater (Parked)' to view live YouTube right on your Bolt screen!",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isDashMirrorArmed || isDashSurfaceAttached) RegenEmerald else BoltElectricCyan,
                         modifier = Modifier.padding(10.dp)
@@ -560,19 +558,19 @@ fun CarTheaterScreen(
                     Text("Driving Safety & Kid Right-Split", style = MaterialTheme.typography.titleMedium)
                 }
 
-                // Toggle 1: Enable / Disable Automatic OBD2 Driving Safety Interlock (> 5 mph)
+                // Toggle 1: Enable / Disable Automatic OBD2 Driving Safety Interlock (configurable 1..123 mph)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text("Auto Audio-Only Above 5 mph", style = MaterialTheme.typography.titleSmall)
+                        Text("Auto Audio-Only Above $videoCutoffMph mph", style = MaterialTheme.typography.titleSmall)
                         Text(
                             text = if (settings.theaterAutoAudioOnlyWhenDriving) {
-                                "ON — OBD2 speed > 5 mph masks video automatically (audio continues)"
+                                "ON: OBD2 speed > $videoCutoffMph mph masks video automatically (configure threshold at bottom of Vault tab)"
                             } else {
-                                "OFF — Passenger/kid video stays visible while vehicle is moving"
+                                "OFF: Passenger/kid video stays visible while vehicle is moving"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (settings.theaterAutoAudioOnlyWhenDriving) ArbitrageGold else RegenEmerald
@@ -583,8 +581,8 @@ fun CarTheaterScreen(
                         onCheckedChange = { enabled ->
                             viewModel.updateSettings { it.copy(theaterAutoAudioOnlyWhenDriving = enabled) }
                             viewModel.postStatus(
-                                if (enabled) "OBD2 5 mph driving safety interlock ENABLED."
-                                else "OBD2 5 mph driving safety interlock DISABLED (passenger viewing mode)."
+                                if (enabled) "OBD2 $videoCutoffMph mph driving safety interlock ENABLED."
+                                else "OBD2 $videoCutoffMph mph driving safety interlock DISABLED (passenger viewing mode)."
                             )
                         },
                         modifier = Modifier.testTag("theater_drive_safety_switch")
@@ -731,7 +729,7 @@ fun CarTheaterScreen(
                     ) {
                         Icon(Icons.Default.DirectionsCar, contentDescription = "Driving Audio Only", tint = ArbitrageGold)
                         Text(
-                            text = "VEHICLE IN MOTION (${telemetry.speedMph.toInt()} mph) — Video masked automatically; audio continues over Bolt speakers.",
+                            text = "VEHICLE IN MOTION (${telemetry.speedMph.toInt()} mph > $videoCutoffMph mph limit): Video masked automatically; audio continues over Bolt speakers.",
                             style = MaterialTheme.typography.bodySmall,
                             color = ArbitrageGold,
                             modifier = Modifier.weight(1f)
@@ -739,7 +737,7 @@ fun CarTheaterScreen(
                         TextButton(
                             onClick = {
                                 viewModel.updateSettings { it.copy(theaterAutoAudioOnlyWhenDriving = false) }
-                                viewModel.postStatus("Disabled 5 mph safety interlock for passenger viewing.")
+                                viewModel.postStatus("Disabled $videoCutoffMph mph safety interlock for passenger viewing.")
                             },
                             modifier = Modifier.testTag("theater_disable_interlock_inline_btn")
                         ) {
@@ -956,8 +954,13 @@ fun CarTheaterScreen(
                                         CarTheaterWebViewConfigurator.configure(this, softwareFix)
                                         // Allow smooth scrolling inside the embedded WebView without LazyColumn stealing touches
                                         setOnTouchListener { v, event ->
-                                            if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
-                                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                                            when (event.action) {
+                                                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                                }
+                                                MotionEvent.ACTION_UP -> {
+                                                    v.performClick()
+                                                }
                                             }
                                             false
                                         }
@@ -1015,7 +1018,7 @@ fun CarTheaterScreen(
                             }
                         }
 
-                        // Auto-Hiding On-Screen Controls (Play/Pause, Like, Dislike, Watch Later — hides after 4s)
+                        // Auto-Hiding On-Screen Controls (Play/Pause, Like, Dislike, Watch Later; hides after 4s)
                         androidx.compose.animation.AnimatedVisibility(
                             visible = showVideoHudOverlay && effectiveQualityMode != TheaterQualityMode.AUDIO_ONLY,
                             enter = fadeIn(),

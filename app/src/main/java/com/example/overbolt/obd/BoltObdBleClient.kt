@@ -39,30 +39,15 @@ import kotlin.math.sin
 
 /**
  * =========================================================================================
- * OVERBOLT OS — VGATE ICAR PRO 2S DUAL-RADIO (BLE 5.2 + CLASSIC SPP) & 2021 BOLT EV ENGINE
+ * OVERBOLT OS - VGATE ICAR PRO 2S DUAL-RADIO (BLE 5.2 + CLASSIC SPP) & 2021 BOLT EV ENGINE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION OF HOW THIS TALKS TO YOUR 2021 BOLT EV:
- * 1. Your Vgate iCar Pro 2S has TWO Bluetooth radios built in:
- *      - BLE 5.2 ("IOS-Vlink") using Service 0x18F0 -> Notify 0x2AF0 + Write 0x2AF1
- *        (and legacy Vgate adapters use 0xFFF0 / 0xFFE0 / 0xE781).
- *      - Bluetooth Classic SPP ("Android-Vlink") using standard serial RFCOMM UUID 00001101.
- *    This client supports BOTH automatically!
- * 2. BLE 5.2 FIXES APPLIED FOR ONEPLUS 13 (ANDROID 17):
- *      - Requests MTU 512 before service discovery so multi-frame Bolt CAN replies never clip.
- *      - Inspects the Vgate Write Characteristic's real property flags and uses
- *        `WRITE_TYPE_NO_RESPONSE` when supported (0x2AF1 on Vgate iCar Pro 2S!), falling back
- *        to `WRITE_TYPE_DEFAULT` otherwise.
- *      - Reads `scanRecord?.deviceName` when `device.name` is null, and surfaces already-paired
- *        Vgate adapters immediately so you can tap them even when they stop advertising.
- * 3. 2021 CHEVROLET BOLT EV CAN-BUS FIXES:
- *      - Uses `ATSP6` (ISO 15765-4 CAN 11-bit 500kbps), `ATST96`, `ATH0`, `ATAL`, `ATCAF1`.
- *      - Sets matching CAN receive filter (`AT CRA 7EC` for BECM 7E4, `AT CRA 7EA` for HVAC 7E2,
- *        `AT CRA` clear for broadcast 7DF) before every ECU switch.
- *      - Strictly verifies positive Mode 22 ("62xxxx") and Mode 01 ("41xx") echoes — NEVER
- *        decodes `7F2231` error bytes as 189°F battery temp or 55.6% SOH!
- *      - Logs EVERY AT & PID command + raw car reply to `OverBoltDebugLogger` AND live on-screen
- *        trace so you can share the exact log file anytime.
+ * [L3 Basic] Connects to your Vgate iCar Pro 2S adapter over Bluetooth to stream live Bolt EV
+ * battery, speed, heater, and 96-cell health metrics, or runs an opt-in bench simulation.
+ * [L2 Intermediate] Supports both BLE 5.2 GATT (MTU 512, 0x18F0 / 0x2AF0 / 0x2AF1) and Classic
+ * RFCOMM SPP (00001101) with automatic failover and a Mutex-serialized ELM327 command queue.
+ * [L1 Advanced] Initializes 2021 Bolt EV HS-CAN (`ATSP6`, `ATH1`, `ATST96`, per-ECU `AT CRA`),
+ * engages passive `ATRV` Sleep Guard below 12.85V parked, and enforces `>= 11.85V` 12V rescue callbacks.
  */
 
 enum class ObdConnectionState {
@@ -86,7 +71,7 @@ data class ScannedBleDevice(
  */
 data class BoltLiveTelemetry(
     val connectionState: ObdConnectionState = ObdConnectionState.DISCONNECTED,
-    val statusDetail: String = "Ready — Plug in Vgate iCar Pro 2S and tap Scan",
+    val statusDetail: String = "Ready - Plug in Vgate iCar Pro 2S and tap Scan",
     val isSafetySimulationActive: Boolean = false,
     val connectedDeviceLabel: String = "",
     val elmVersionString: String = "",
@@ -345,9 +330,9 @@ class BoltObdBleClient(
 
         val scanner = adapter.bluetoothLeScanner ?: run {
             val msg = if (bondedObd.isNotEmpty()) {
-                "BLE Scanner unavailable — tap your paired Vgate adapter below."
+                "BLE Scanner unavailable - tap your paired Vgate adapter below."
             } else {
-                "BLE Scanner unavailable — enable Bluetooth in Android settings."
+                "BLE Scanner unavailable - enable Bluetooth in Android settings."
             }
             OverBoltDebugLogger.logObd("SCAN_WARN", msg)
             _telemetry.value = _telemetry.value.copy(
@@ -414,7 +399,7 @@ class BoltObdBleClient(
                 val msg = if (_discoveredDevices.value.isEmpty()) {
                     "No Vgate iCar Pro 2S found nearby. Verify Bolt ignition is ON (or tap paired adapter)."
                 } else {
-                    "Scan finished — tap your Vgate adapter below to connect."
+                    "Scan finished - tap your Vgate adapter below to connect."
                 }
                 OverBoltDebugLogger.logObd("SCAN_TIMEOUT", "$msg (saw ${_discoveredDevices.value.size} devices)")
                 _telemetry.value = _telemetry.value.copy(
@@ -484,7 +469,7 @@ class BoltObdBleClient(
                 OverBoltDebugLogger.logObd("SPP_CONNECTED", "Classic RFCOMM connected to $label")
                 _telemetry.value = _telemetry.value.copy(
                     connectionState = ObdConnectionState.INITIALIZING_ELM327,
-                    statusDetail = "Classic SPP linked ($label) — initializing ELM327..."
+                    statusDetail = "Classic SPP linked ($label) - initializing ELM327..."
                 )
                 runElm327BoltPollingLoopInternal()
             }.onFailure { err ->
@@ -555,9 +540,9 @@ class BoltObdBleClient(
                     _telemetry.value = _telemetry.value.copy(
                         connectionState = ObdConnectionState.CONNECTING_GATT,
                         statusDetail = if (classicBonded != null) {
-                            "BLE dropped (status=$status) — switching to rock-solid Classic SPP (${classicBonded.name})..."
+                            "BLE dropped (status=$status) - switching to rock-solid Classic SPP (${classicBonded.name})..."
                         } else {
-                            "BLE dropped (status=$status) — auto-reconnecting ($bleReconnectAttempts/2)..."
+                            "BLE dropped (status=$status) - auto-reconnecting ($bleReconnectAttempts/2)..."
                         }
                     )
                     scope.launch {
@@ -576,7 +561,7 @@ class BoltObdBleClient(
 
                 _telemetry.value = _telemetry.value.copy(
                     connectionState = ObdConnectionState.DISCONNECTED,
-                    statusDetail = "Vgate iCar Pro 2S disconnected (status=$status — car off or out of range)."
+                    statusDetail = "Vgate iCar Pro 2S disconnected (status=$status - car off or out of range)."
                 )
             }
         }
@@ -840,7 +825,7 @@ class BoltObdBleClient(
         sendAtOrPidCommand("ATL0")   // Linefeeds Off
         sendAtOrPidCommand("ATS0")   // Spaces Off
         sendAtOrPidCommand("ATH1")   // Headers On (11-bit CAN IDs like 7EC/7E9/641 prevent cross-ECU collisions)
-        sendAtOrPidCommand("ATSP6")  // ISO 15765-4 CAN 11-bit 500 kbaud (2021 Bolt EV HS-CAN — NEVER ATSP7)
+        sendAtOrPidCommand("ATSP6")  // ISO 15765-4 CAN 11-bit 500 kbaud (2021 Bolt EV HS-CAN - NEVER ATSP7)
         sendAtOrPidCommand("ATST96") // 600ms ECU timeout (prevents premature NO DATA on BECM wake)
         sendAtOrPidCommand("ATAL")   // Allow Long (>7 byte) ISO-TP messages
         sendAtOrPidCommand("ATCAF1") // CAN Auto Formatting ON
@@ -878,7 +863,7 @@ class BoltObdBleClient(
         while (pollingJob?.isActive != false && (bluetoothGatt != null || classicSocket != null)) {
             try {
                 // ------------------------------------------------------------------
-                // 1. DIRECT 12V PIN 16 VOLTAGE (`ATRV` — NEVER wakes the CAN bus!)
+                // 1. DIRECT 12V PIN 16 VOLTAGE (`ATRV` - NEVER wakes the CAN bus!)
                 // ------------------------------------------------------------------
                 val rvRaw = sendAtOrPidCommand(BoltObdPidDictionary.PID_12V_AUX_BATTERY_VOLTS)
                 val aux12v = Regex("(\\d+\\.\\d+)").find(rvRaw)?.groupValues?.get(1)?.toDoubleOrNull()
@@ -894,12 +879,12 @@ class BoltObdBleClient(
                     parkedLowVoltTicks++
                     if (parkedLowVoltTicks >= 4) {
                         passiveParkedMode = true
-                        appendObdTrace("12V Sleep Guard engaged (${String.format(Locale.US, "%.2f", aux12v)}V) — pausing Mode 22 queries")
+                        appendObdTrace("12V Sleep Guard engaged (${String.format(Locale.US, "%.2f", aux12v)}V) - pausing Mode 22 queries")
                     }
                 } else if (passiveParkedMode && aux12v >= 13.10) {
                     passiveParkedMode = false
                     parkedLowVoltTicks = 0
-                    appendObdTrace("DC-DC awake (${String.format(Locale.US, "%.2f", aux12v)}V) — resuming live CAN polling")
+                    appendObdTrace("DC-DC awake (${String.format(Locale.US, "%.2f", aux12v)}V) - resuming live CAN polling")
                 } else if (!isUnpluggedParkedLowVolt) {
                     parkedLowVoltTicks = 0
                 }
@@ -1118,7 +1103,7 @@ class BoltObdBleClient(
                         }
                     }
 
-                    // HV Pack Current on 7E1 (222414) — if 7E1 222414 fails on cycle 0, fallback to 7E4 22436C
+                    // HV Pack Current on 7E1 (222414) - if 7E1 222414 fails on cycle 0, fallback to 7E4 22436C
                     if (amps == null) {
                         val ampPid = if (activeAmpRoute?.first == BoltObdPidDictionary.HEADER_EBCM_HYBRID_POWERTRAIN) {
                             activeAmpRoute!!.second
@@ -1619,7 +1604,7 @@ class BoltObdBleClient(
         if (updateUi) {
             _telemetry.value = BoltLiveTelemetry(
                 connectionState = ObdConnectionState.DISCONNECTED,
-                statusDetail = "Disconnected — Tap Scan Vgate iCar Pro 2S when in your Bolt"
+                statusDetail = "Disconnected - Tap Scan Vgate iCar Pro 2S when in your Bolt"
             )
         }
     }
@@ -1693,7 +1678,7 @@ class BoltObdBleClient(
 
                 _telemetry.value = BoltLiveTelemetry(
                     connectionState = ObdConnectionState.BENCH_SAFETY_SIMULATION,
-                    statusDetail = "Safety Bench Simulation ($scenario) — No live CAN bus connected",
+                    statusDetail = "Safety Bench Simulation ($scenario) - No live CAN bus connected",
                     isSafetySimulationActive = true,
                     speedMph = speed,
                     gearPosition = if (scenario == "DCFC_STEP_DOWN") "P" else "L",
@@ -1753,7 +1738,7 @@ class BoltObdBleClient(
             OverBoltDebugLogger.logUiPress("STOP_BENCH_SIM", "Stopped park/bench safety simulation")
             _telemetry.value = BoltLiveTelemetry(
                 connectionState = ObdConnectionState.DISCONNECTED,
-                statusDetail = "Safety Bench Simulation stopped — Ready to scan Vgate iCar Pro 2S"
+                statusDetail = "Safety Bench Simulation stopped - Ready to scan Vgate iCar Pro 2S"
             )
         }
     }

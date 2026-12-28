@@ -11,17 +11,17 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 /**
  * =========================================================================================
- * OVERBOLT OS — OFFLINE QR CODE GENERATOR (ZXING CORE)
+ * OVERBOLT OS - OFFLINE QR CODE GENERATOR (ZXING CORE)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Why do we generate QR codes locally instead of calling a web QR API?
- *   1. Privacy & reliability: When Police Traffic Stop Mode activates, or when a passenger
- *      opens Guest Speaker Mode in an underground garage, the QR code renders instantly in
- *      milliseconds with ZERO external internet calls.
- *   2. How it works: ZXing (`com.google.zxing:core`) turns any URL string into a 2D boolean
- *      grid (`BitMatrix`). We paint every `true` square pure black and every `false` square
- *      pure white into an Android `Bitmap`, then convert it to a Jetpack Compose `ImageBitmap`.
+ * [L3 Basic] Turns any local web link into a scannable QR code on screen without needing an
+ * internet connection.
+ *
+ * [L2 Intermediate] Uses ZXing `QRCodeWriter` with Medium (`ErrorCorrectionLevel.M`) error
+ * correction so codes scan cleanly through windshield or cabin window glare.
+ *
+ * [L1 Advanced] Encodes UTF-8 strings into a 2D `BitMatrix`, renders ARGB_8888 `Bitmap` pixels
+ * synchronously, and converts to a Jetpack Compose `ImageBitmap`.
  */
 object OverBoltQrCodeGenerator {
 

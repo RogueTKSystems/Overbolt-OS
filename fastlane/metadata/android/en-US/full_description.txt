@@ -1,15 +1,14 @@
-OverBolt OS is an open-source (Apache 2.0), local-first Android cockpit built for the 2021 Chevrolet Bolt EV and companion hardware.
+OverBolt OS is an open-source (Apache 2.0), local-first Android EV command center engineered for the 2021 Chevrolet Bolt EV with pluggable profiles for any gas, hybrid, or EV vehicle.
 
 Key Features:
-- Direct BLE OBD2 telemetry polling (Vgate iCar Pro 2S) with live kW, regen score, pack voltage, and thermal metrics.
-- Prius-style end-of-trip efficiency summary with voice readout and blended FIFO battery cost pool tracking paid home TOU energy vs. free workplace charging.
-- IRS Schedule C mileage logbook, streaming Timeline.json and CSV import, offline receipt scanning, and 4-tab .xlsx spreadsheet export via Android Storage Access Framework.
-- 96-cell BECM battery health monitoring, resting 12V alerts, Virtual TPMS wheel rotation mapping, and diagnostic report export.
-- DCFC 55% and 68% step-down audio alerts and Open-Meteo windshield frost thaw predictions.
-- IIWEY N5 4-channel local Wi-Fi dashcam clip browser and LILYGO ESP32-S3 remote climate / sentry bridge support.
-- Car Display Theater with live dropped-frame telemetry, Web Audio A/V lip-sync offset, toggleable >5 mph OBD2 audio-only driving interlock, and Force Video Right / Google Maps Left passenger split-screen mode.
+- Dual-radio Bluetooth Classic SPP + BLE OBD2 telemetry polling (Vgate iCar Pro 2S) with live kW, 0.0 kW coasting bar, regen capture score, parasitic drain donut, pack voltage/temp, 12V sleep guard, and Virtual TPMS matrix.
+- Prius-style end-of-trip efficiency summary with voice readout and 65 kWh FIFO battery cost pool tracking paid home TOU energy vs. free workplace charging.
+- IRS Schedule C mileage logbook with dynamic rate sync, gig offer profit screener, streaming Google Timeline.json and CSV import, offline receipt OCR, and 6-tab .xlsx export (Trips, Charging, BatteryHealth, OdometerVault, FLSA ShiftAudit, CustodyEvidence) via Storage Access Framework.
+- On-demand 96-cell BECM battery health scanner, GM 8-Yr/100k-Mi warranty check, plain-English DTC decoder, DCFC 55%/68% taper coach, and Open-Meteo windshield frost thaw predictions.
+- Dash Studio with IIWEY N5 4-channel local Wi-Fi clip sync, LILYGO ESP32-S3 remote climate / sentry bridge, Adaptive Sentry mode, Passenger Care with AAC tiles & BLE Guardian Tag monitor, Biometric Traffic Stop Shield, and Amazfit Balance 2 (Zepp OS) loopback companion.
+- Android Auto CarAppLibrary companion and Car Theater with A/V lip-sync offset, parked >5 mph safety interlock, and passenger split-screen mode.
 
 Privacy & Safety:
-- 100% local-first storage with zero ads, zero tracking, and zero developer cloud servers.
+- 100% local-first storage with zero ads, zero analytics, and zero developer cloud servers.
 - Uses Android Photo Picker and Storage Access Framework with zero broad storage permissions.
 - Provided as-is under Apache 2.0. Always obey local distracted-driving laws.

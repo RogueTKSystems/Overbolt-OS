@@ -32,6 +32,16 @@ import java.util.Locale
  * =========================================================================================
  * TAB 3: CHARGING VAULT, FIFO POOL, STATION DIRECTORY, TOU RATES & FROST CURVE PREDICTOR
  * =========================================================================================
+ *
+ * [L3 Basic] Lets you log public or home charging sessions, pick custom audio alerts for fast
+ * charging cliffs, browse saved chargers, and plan morning windshield defrosting.
+ *
+ * [L2 Intermediate] Displays your live 65 kWh FIFO free-vs-paid energy pool, DCFC taper advice,
+ * utility time-of-use schedules, and Open-Meteo overnight frost risk calculations.
+ *
+ * [L1 Advanced] Binds reactive Room StateFlows for `ChargeSessionEntity`, `ChargerStationEntity`,
+ * and `UtilityTouRateEntity` while preserving `ActivityResultContracts.OpenDocument` audio URIs
+ * for offline 55%/68% DCFC taper coaching and ESP32 remote pre-heat triggers.
  */
 @Composable
 fun ChargingAndFrostScreen(

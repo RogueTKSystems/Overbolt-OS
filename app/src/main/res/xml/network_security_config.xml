@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Public internet endpoints strictly require HTTPS/TLS -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">open-meteo.com</domain>
+        <domain includeSubdomains="true">iternio.com</domain>
+        <domain includeSubdomains="true">irs.gov</domain>
+        <domain includeSubdomains="true">bsky.social</domain>
+        <domain includeSubdomains="true">bsky.app</domain>
+        <domain includeSubdomains="true">telegram.org</domain>
+        <domain includeSubdomains="true">discord.com</domain>
+        <domain includeSubdomains="true">x.com</domain>
+        <domain includeSubdomains="true">twitter.com</domain>
+        <domain includeSubdomains="true">facebook.com</domain>
+        <domain includeSubdomains="true">threads.net</domain>
+        <domain includeSubdomains="true">reddit.com</domain>
+    </domain-config>
+
+    <!-- Local hardware bridges (ESP32-S3, IIWEY N5 dashcam, 127.0.0.1 Watch, local NAS) may use private LAN HTTP;
+         application-layer URL checks in OverBoltNetworkSecurity enforce HTTPS for any public internet host. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

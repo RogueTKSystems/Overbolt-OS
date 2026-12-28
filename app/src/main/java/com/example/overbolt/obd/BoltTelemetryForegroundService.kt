@@ -16,15 +16,19 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.overbolt.config.OverBoltBranding
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ACTIVE BACKGROUND STATUS SERVICE (CAR + WATCH)
+ * OVERBOLT OS - ACTIVE BACKGROUND STATUS SERVICE (CAR + WATCH)
  * =========================================================================================
  *
- * Keeps OverBolt OS alive in the background whenever it is connected to your car or
- * listening for your Amazfit Balance 2 watch, using a clean, plain-English notification
- * ("OverBolt OS is Active") whose subtitle accurately reflects what is currently running.
+ * [L3 Basic] Keeps the OBD2 car scanner and watch bridge running reliably in the background
+ * with an ongoing status notification.
+ * [L2 Intermediate] Dynamically computes Android 14+ foreground service type flags based on
+ * runtime `BLUETOOTH_CONNECT` and Location permissions to prevent SecurityExceptions.
+ * [L1 Advanced] Merges `FOREGROUND_SERVICE_TYPE_DATA_SYNC`, `CONNECTED_DEVICE`, and `LOCATION`
+ * conditionally per API level while pulling brand display names from `OverBoltBranding`.
  */
 class BoltTelemetryForegroundService : Service() {
 
@@ -117,12 +121,13 @@ class BoltTelemetryForegroundService : Service() {
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val brandName = OverBoltBranding.appDisplayName
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "OverBolt OS Status",
+                "$brandName Status",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Shows when OverBolt OS is active for your car or watch."
+                description = "Shows when $brandName is active for your car or watch."
                 setShowBadge(false)
             }
             mgr.createNotificationChannel(channel)
@@ -140,8 +145,8 @@ class BoltTelemetryForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("OverBolt OS is Active")
+            .setSmallIcon(R.drawable.ic_stat_telemetry)
+            .setContentTitle("${OverBoltBranding.appDisplayName} is Active")
             .setContentText(subtitle)
             .setContentIntent(contentIntent)
             .setOngoing(true)

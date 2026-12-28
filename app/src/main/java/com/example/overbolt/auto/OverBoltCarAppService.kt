@@ -1,5 +1,6 @@
 package com.example.overbolt.auto
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import androidx.car.app.CarAppService
@@ -14,18 +15,14 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ANDROID AUTO SHARED LIVE TELEMETRY BUS & CAR APP SERVICE
+ * OVERBOLT OS - ANDROID AUTO SHARED LIVE TELEMETRY BUS & CAR APP SERVICE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Android Auto does NOT display regular Android phone Activities (`MainActivity`) on the
- * Chevrolet Bolt EV's 10.2" dashboard screen. Instead, Android Auto connects to an exported
- * `CarAppService` declared in `AndroidManifest.xml` (along with `res/xml/automotive_app_desc.xml`)
- * and renders distraction-safe templates (`ListTemplate`, `PaneTemplate`, etc.).
- *
- * `OverBoltCarSharedBus` acts as a lightweight in-process bridge so whenever `OverBoltViewModel`
- * receives live Vgate iCar Pro 2S CAN frames on the phone, the Android Auto dashboard screen
- * receives the exact same live SOC %, kW draw, pack temp, and 12V battery voltage instantly!
+ * [L3 Basic] Bridges live car telemetry from the phone into the Android Auto dashboard app.
+ * [L2 Intermediate] Exposes `OverBoltCarAppService` (`CarAppService`) and `OverBoltCarSharedBus`
+ * so the Bolt EV head unit discovers and renders distraction-safe screens.
+ * [L1 Advanced] Switches `HostValidator` between `ALLOW_ALL_HOSTS_VALIDATOR` on debuggable builds
+ * (for AAWireless TWO+ / DHU) and `hosts_allowlist_sample` in signed release builds.
  */
 object OverBoltCarSharedBus {
     private val _latestTelemetry = MutableStateFlow(BoltLiveTelemetry())
@@ -46,6 +43,7 @@ class OverBoltCarAppService : CarAppService() {
      * - Debug builds allow all hosts (essential for AAWireless Developer Mode, DHU, and testing).
      * - Release builds trust Google's official Android Auto & Automotive host allowlist.
      */
+    @SuppressLint("PrivateResource")
     override fun createHostValidator(): HostValidator {
         return if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             HostValidator.ALLOW_ALL_HOSTS_VALIDATOR

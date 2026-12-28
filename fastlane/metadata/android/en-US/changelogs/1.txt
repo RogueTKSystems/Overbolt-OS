@@ -1,4 +1,4 @@
-Initial open-source release of OverBolt OS (Apache 2.0):
-- Bolt EV BLE OBD2 telemetry, FIFO energy ledger, IRS Schedule C .xlsx vault, and 96-cell battery health tools.
-- Car Display Theater with A/V sync tuning, toggleable 5 mph driving safety interlock, and Left Google Maps / Right Passenger Video split mode.
-- Token-authenticated ESP32-S3 Sentry Bridge firmware and Amazfit Balance 2 Zepp OS watch companion.
+OverBolt OS v2.2+ (Apache 2.0):
+- Bolt EV SPP/BLE OBD2 telemetry, 65 kWh FIFO energy ledger, IRS Schedule C 6-tab .xlsx vault, and 96-cell BECM health scanner.
+- Adaptive Sentry Mode, Biometric Traffic Stop Shield, Passenger Care AAC/BLE Guardian Tag, and Car Display Theater with >5 mph safety interlock.
+- LILYGO ESP32-S3 Sentry Bridge firmware and Amazfit Balance 2 Zepp OS watch companion.

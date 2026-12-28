@@ -45,18 +45,14 @@ import java.util.Locale
  * DEDICATED SCREEN: POLICE TRAFFIC STOP MODE + AUTOMATED SOCIAL BROADCAST + TEST DRILL
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Designed for high-stress roadside situations where you only have time for ONE tap (either
- * here, from the Cockpit quick-bar, or from the Amazfit Balance 2 watch):
- *   1. Single-Tap Activation requests `CAMERA` + `RECORD_AUDIO` if needed, starts continuous
- *      video+audio evidence upload, uploads the rolling 5-minute pre-stop buffer, locks the
- *      dashboard with a high-contrast public QR link & legal notice, and fires parallel posts
- *      to your configured social APIs (Bluesky, Threads, Facebook Page, X, Reddit, IG, Webhook).
- *   2. Practice / Test Mode Drill runs the exact same end-to-end flow with clearly labeled
- *      `[OverBolt OS Test]` banners and safe Dry-Run social verification so you can test every
- *      camera, QR code, and alert without triggering real emergency messages!
- *   3. Primary-Phone Biometric Stop Lock (`BiometricPrompt`) ensures Traffic Stop Mode cannot
- *      be casually dismissed by tapping the dashboard—it requires your fingerprint/PIN/face!
+ * [L3 Basic] One-tap roadside documentation screen displaying a scannable livestream QR code,
+ * legal notice, rolling pre-stop buffer upload status, and safe Practice Test Drill mode.
+ *
+ * [L2 Intermediate] Captures continuous CameraX audio/video + IIWEY bookmarks, locks dismissal
+ * behind owner `BiometricPrompt`, and configures optional local-only social webhook relays.
+ *
+ * [L1 Advanced] Coordinates `SentryAndTrafficCameraEngine` and `SocialBroadcastDispatcher` while
+ * strictly suppressing outbound broadcasts during Practice Test Drills and avoiding hardcoded tokens.
  */
 @Composable
 fun TrafficStopScreen(
@@ -531,7 +527,7 @@ fun TrafficStopScreen(
 
                     if (showSocialConfig) {
                         // Bluesky
-                        SocialToggleRow("Bluesky (ATProto — Free & Instant)", settings.socialBlueskyEnabled) { v ->
+                        SocialToggleRow("Bluesky (ATProto - Free & Instant)", settings.socialBlueskyEnabled) { v ->
                             viewModel.updateSettings { it.copy(socialBlueskyEnabled = v) }
                         }
                         if (settings.socialBlueskyEnabled) {
@@ -699,7 +695,7 @@ fun authenticatePrimaryPhoneStop(
     val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
         BiometricManager.Authenticators.DEVICE_CREDENTIAL
     if (biometricManager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-        // Device/emulator has no lock screen or biometric enrolled — proceed cleanly
+        // Device/emulator has no lock screen or biometric enrolled; proceed cleanly
         onVerified()
         return
     }
@@ -719,7 +715,7 @@ fun authenticatePrimaryPhoneStop(
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                onError("Stop canceled — verification required ($errString)")
+                onError("Stop canceled: verification required ($errString)")
             }
         }
     )

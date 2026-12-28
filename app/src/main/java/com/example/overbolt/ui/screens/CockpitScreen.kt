@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.local.TripClassification
 import com.example.overbolt.diagnostics.OverBoltDebugLogger
 import com.example.overbolt.obd.ObdConnectionState
@@ -42,6 +43,15 @@ import kotlin.math.max
  * =========================================================================================
  * TAB 1: COCKPIT & LIVE TELEMETRY (Phone + 10.2" Android Auto Dash Screen)
  * =========================================================================================
+ *
+ * [L3 Basic] Your live EV instrument cluster showing true battery SoC%, remaining kWh/range,
+ * 0.0 kW coasting sweet spot, regen capture score, 4-wheel tire pressures, and safety cards.
+ *
+ * [L2 Intermediate] Connects to your Vgate iCar Pro 2S over Bluetooth Classic SPP or BLE 5.2,
+ * switches hardware profiles cleanly, and offers an explicit Park/Bench Safe Simulation drawer.
+ *
+ * [L1 Advanced] Computes FIFO burn rate (`$/hr`), collects `StateFlow` streams via lifecycle-aware
+ * collection, gates runtime BLE/Location permissions cleanly, and hosts the Flight Recorder log.
  */
 @Composable
 fun CockpitScreen(
@@ -113,7 +123,7 @@ fun CockpitScreen(
                         ) {
                             Icon(Icons.Default.Warning, contentDescription = "Simulation Active", tint = ThermalAmber)
                             Text(
-                                text = "PARK/BENCH SAFETY SIMULATION ACTIVE — Not reading live vehicle CAN bus",
+                                text = "PARK/BENCH SAFETY SIMULATION ACTIVE: Not reading live vehicle CAN bus",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = ThermalAmber
                             )
@@ -173,7 +183,7 @@ fun CockpitScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("OVERBOLT OS", style = MaterialTheme.typography.headlineMedium, color = BoltElectricCyan)
+                                Text(OverBoltBranding.appDisplayName.uppercase(Locale.US), style = MaterialTheme.typography.headlineMedium, color = BoltElectricCyan)
                                 Text("2021 Chevrolet Bolt EV • Vgate 2S", style = MaterialTheme.typography.bodySmall, color = CockpitTextSecondary)
                             }
                             val connected = telemetry.connectionState == ObdConnectionState.CONNECTED_LIVE_CAN
@@ -455,7 +465,7 @@ fun CockpitScreen(
                             val ok = OverBoltDebugLogger.shareLogFile(context)
                             if (!ok) viewModel.postStatus("Could not open share sheet for debug log.")
                         },
-                        modifier = Modifier.weight(1f).height(44.dp).testTag("cockpit_share_debug_log_btn"),
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("cockpit_share_debug_log_btn"),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = "Share Debug Log", modifier = Modifier.size(16.dp))
@@ -467,7 +477,7 @@ fun CockpitScreen(
                             val lines = OverBoltDebugLogger.copyFullLogToClipboard(context)
                             viewModel.postStatus("Copied $lines diagnostic log lines to clipboard.")
                         },
-                        modifier = Modifier.weight(0.75f).height(44.dp).testTag("cockpit_copy_debug_log_btn"),
+                        modifier = Modifier.weight(0.75f).height(48.dp).testTag("cockpit_copy_debug_log_btn"),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = "Copy Log", modifier = Modifier.size(15.dp))
@@ -476,7 +486,7 @@ fun CockpitScreen(
                     }
                     OutlinedButton(
                         onClick = { showDebugLogDrawer = !showDebugLogDrawer },
-                        modifier = Modifier.weight(0.75f).height(44.dp).testTag("cockpit_toggle_log_drawer_btn"),
+                        modifier = Modifier.weight(0.75f).height(48.dp).testTag("cockpit_toggle_log_drawer_btn"),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(if (showDebugLogDrawer) "Hide" else "Log (${debugLogLines.size})", style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -739,7 +749,7 @@ fun CockpitScreen(
             )
         }
 
-        // 8. OVERBOLT OS v2.0 — 12V SLEEP GUARD, TOU PEAK WATCH, DAWN GLARE, 200Hz POTHOLE IMU & GIG SCREENER
+        // 8. DRIVER SAFETY SUITE: 12V SLEEP GUARD, TOU PEAK WATCH, DAWN GLARE, 200Hz POTHOLE IMU & GIG SCREENER
         item {
             DriverSafetyAndGigCockpitSection(viewModel = viewModel)
         }

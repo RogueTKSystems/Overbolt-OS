@@ -1,6 +1,6 @@
-# Contributing & Forking Guide — OverBolt OS
+# Contributing & Forking Guide - OverBolt OS™
 
-Thank you for checking out **OverBolt OS**! This project is currently in **Early Alpha** and open-sourced under the **Apache License 2.0** so anyone can study the code, test features, submit fixes, or **fork and adapt it to their own Android phone, car, dash cam, and watch**.
+Thank you for checking out **OverBolt OS™**! This project is currently in **Early Alpha** and open-sourced under the **Apache License 2.0** so anyone can study the code, test features, submit fixes, or **fork and adapt it to their own Android phone, car, dash cam, and watch**.
 
 ---
 
@@ -8,7 +8,7 @@ Thank you for checking out **OverBolt OS**! This project is currently in **Early
 
 The app is built around a **Pluggable Hardware Profile** system (`com.example.overbolt.profiles`):
 - **Default (`BOLT_2021_REFERENCE`)**: The original maintainer's exact 2021 Chevrolet Bolt EV + OnePlus 13 (+ optional in-car spare phone) + Vgate BLE + AAWireless TWO+ + IIWEY N5 4-Ch Dash Cam + LILYGO ESP32-S3 + Amazfit Balance 2 setup.
-- **Universal (`GENERIC_ANDROID_UNIVERSAL`)**: Works out-of-the-box on virtually **any Android 7.0+ phone and any vehicle** using phone GPS, accelerometer, CameraX, and Bluetooth audio—no OBD2 dongle, external dash cam, or ESP32 required.
+- **Universal (`GENERIC_ANDROID_UNIVERSAL`)**: Works out-of-the-box on virtually **any Android 7.0+ phone and any vehicle** using phone GPS, accelerometer, CameraX, and Bluetooth audio (no OBD2 dongle, external dash cam, or ESP32 required).
 - **Custom (`CUSTOM_USER_RIG`)**: Configurable right inside **Vault → Hardware & Vehicle Profile** so tinkerers can mix-and-match their own vehicle name, battery pack size, OBD mode, and Wi-Fi dash cam protocol without even editing code!
 
 ### Creating a Dedicated Community / Generalized GitHub Branch
@@ -49,11 +49,12 @@ OverBolt OS already ships with 4 built-in drivers:
 ## 4. Local Development Setup
 
 ```bash
-# 1. Decode the included development debug keystore (never commit modified keystores!)
-base64 --decode debug.keystore.base64 > debug.keystore
+# 1. Generate a local ephemeral debug keystore (never commit keystores to git)
+keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Android Debug,O=Android,C=US"
 
-# 2. Build the Debug APK
+# 2. Build the Branded APK or Unbranded Companion Teaser APK
 ./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug -PoverboltBrandingMode=UNBRANDED
 ```
 
 If working on ESP32-S3 firmware, copy `firmware/secrets.h.example` to `firmware/secrets.h` (gitignored) before adding your local Wi-Fi credentials or API token.
@@ -62,7 +63,7 @@ If working on ESP32-S3 firmware, copy `firmware/secrets.h.example` to `firmware/
 
 ## 5. Coding, Commenting & Security Standards
 
-- **Beginner-Friendly Comments:** Every major module starts with a plain-English `BEGINNER EXPLANATION:` block explaining *why* the code is structured that way so newcomers to Kotlin, Compose, CameraX, or OBD2 can learn and remix safely. Please keep that spirit alive in PRs!
+- **3-Level Learner Comments:** Every major module carries progressive KDoc blocks (`[L3 Basic]` plain-English intuition, `[L2 Intermediate]` Android/Kotlin architecture mechanics, and `[L1 Advanced]` concurrency, safety, or wire-protocol edge cases) so newcomers and systems engineers alike can learn and remix safely. Please maintain all three levels in PRs.
 - **Zero Secrets in Git:** Never commit `.env`, `firmware/secrets.h`, `*.jks`, `*.keystore`, Telegram/Discord tokens, social OAuth tokens, or personal emails/SSIDs.
 - **Least-Privilege Android Permissions:** Never introduce broad storage permissions (`READ_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`), `SYSTEM_ALERT_WINDOW`, or `BIND_ACCESSIBILITY_SERVICE`. Use Android Photo Picker, Storage Access Framework, and explicit runtime permission launchers (`CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION`, `BLUETOOTH_CONNECT`).
 - **Material 3 & Accessibility:** Keep `48.dp` minimum touch targets, semantic `contentDescription` labels, and `Modifier.testTag(...)` on primary interactive buttons.

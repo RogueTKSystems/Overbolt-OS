@@ -20,21 +20,18 @@ import com.example.ui.theme.*
 
 /**
  * =========================================================================================
- * OVERBOLT OS v2.0 — SENSORY-SAFE COMFORT MODE, NONVERBAL AAC SCHEDULE, BLE GUARDIAN &
+ * OVERBOLT OS v2.0 - SENSORY-SAFE COMFORT MODE, NONVERBAL AAC SCHEDULE, BLE GUARDIAN &
  * ESP32 LOST-KEY LOANER / 2-CYCLE BLIZZARD CONTROLS (100% PII-FREE OPEN SOURCE)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Modular card rendered inside `PassengerCareScreen.kt` giving passengers and caregivers:
- *   1. **Sensory-Safe Comfort Mode**: reduces jarring visual alerts and dims harsh flash cues.
- *   2. **Visual "FIRST -> THEN" Dash Schedule**: predictable two-step visual transition banner
- *      (e.g. `FIRST: Drive  ->  THEN: Home`) that eases transitions during errands and commutes.
- *   3. **6 High-Contrast Tap-to-Speak AAC Tiles**: large 56dp touch targets that immediately
- *      speak clear phrases through Android's audio-ducking TTS engine (`BoltAudioAndVoiceCoach`).
- *   4. **Optional BLE Guardian Proximity Tag Monitor**: matches real BLE scan RSSI against any
- *      user-configured beacon name or MAC prefix (zero hardcoded personal tags).
- *   5. **ESP32-S3 Lost-Key Loaner Mode & 2-Cycle Blizzard Defrost**: direct buttons calling the
- *      hardened `/api/loaner-unlock` and `/api/blizzard-cycle` endpoints on your T-SIM7670G-S3!
+ * [L3 Basic] Provides a calmer visual cabin mode, big tap-to-speak communication buttons,
+ * a visual First-Then schedule, proximity beacon alerts, and emergency remote unlock/defrost.
+ *
+ * [L2 Intermediate] Combines `56dp` accessible TTS speech tiles, DataStore-persisted
+ * FIRST/THEN slots, BLE scan RSSI matching, and ESP32 HTTP bridge triggers inside Passenger Care.
+ *
+ * [L1 Advanced] Tracks `lastSeenGuardianMs` grace state via `LaunchedEffect` over scanned BLE
+ * frames while keeping all device identifiers user-configured and strictly free of hardcoded PII.
  */
 @Composable
 fun SensoryAacAndGuardianCard(

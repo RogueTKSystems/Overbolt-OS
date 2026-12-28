@@ -23,19 +23,17 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS v2.0 — DRIVER SAFETY, TOU PEAK GUARD, POTHOLE LOGGER & GIG OFFER SCREENER
+ * OVERBOLT OS v2.0 - DRIVER SAFETY, TOU PEAK GUARD, POTHOLE LOGGER & GIG OFFER SCREENER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Modular UI cards mounted inside `CockpitScreen.kt` so the main screen stays clean and fast:
- *   1. **Parked 12V CAN-Wakeup Guard & Weekday TOU Peak Guard Banner**: confirms when the Vgate
- *      OBD scanner has dropped into passive 15-minute `ATRV` sleep (protecting the 12V AGM
- *      battery) AND warns if the Bolt is charging during expensive weekday ON-PEAK utility hours.
- *   2. **Dawn Photophobia Glare Guard & 200Hz Z-Axis Pothole Logger**: toggles the warm amber
- *      low-glare cockpit filter and turns on Android's real `Sensor.TYPE_LINEAR_ACCELERATION`
- *      pothole spike detector (`>= 2.2G`).
- *   3. **Gig Offer Net-Profit & IRS Tax Shelter Screener**: punch in payout, miles, and minutes
- *      to get instant accept/decline profit math using your Bolt's real FIFO blended $/kWh!
+ * [L3 Basic] Shows safety alerts for low-angle glare, peak utility charging hours, road
+ * potholes, and whether a gig delivery offer is actually profitable.
+ *
+ * [L2 Intermediate] Renders modular Compose cockpit cards wired to `OverBoltDriverSafetyAndCareEngine`
+ * for TOU tariff checking, amber glare toggles, IMU pothole logs, and real FIFO electricity gig math.
+ *
+ * [L1 Advanced] Collects lifecycle-aware `StateFlow` snapshots and uses `remember(...)` memoized
+ * evaluations so real-time 200Hz IMU updates avoid unnecessary full-card recompositions.
  */
 @Composable
 fun DriverSafetyAndGigCockpitSection(
@@ -212,7 +210,7 @@ fun DriverSafetyAndGigCockpitSection(
                 }
                 potholeEvents.take(3).forEach { hit ->
                     Text(
-                        text = "• ${timeFmt.format(Date(hit.timestampEpochMs))} — ${String.format(Locale.US, "%.2fG", hit.peakVerticalG)} @ ${hit.speedMphAtImpact.toInt()} mph (${hit.severityLabel})",
+                        text = "• ${timeFmt.format(Date(hit.timestampEpochMs))} - ${String.format(Locale.US, "%.2fG", hit.peakVerticalG)} @ ${hit.speedMphAtImpact.toInt()} mph (${hit.severityLabel})",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
                         color = if (hit.peakVerticalG >= 3.5) FaultCrimson else ThermalAmber
                     )

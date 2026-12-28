@@ -14,18 +14,15 @@ import kotlin.math.max
 
 /**
  * =========================================================================================
- * OVERBOLT OS — AUDIO-DUCKING VOICE COACH & CUSTOM DCFC MP3 ALERT ENGINE
+ * OVERBOLT OS - AUDIO-DUCKING VOICE COACH & CUSTOM DCFC MP3 ALERT ENGINE
  * =========================================================================================
  *
- * Covers THREE signature audio features requested for your 2021 Bolt EV:
- *   1. Feature #1 (Prius End-of-Trip Readout): Speaks your mi/kWh, MPGe, actual paid cents,
- *      Prius savings, and IRS tax deduction over the Bolt speakers as soon as you park.
- *   2. Feature #6 (DCFC Step-Down Custom MP3/Music Player): Plays your chosen local MP3/WAV
- *      file when your Bolt hits the 55% or 68% DCFC charging cliff so you know by ear.
- *   3. Feature #8 ("LOW" Battery Audio-Ducking Survival Coach): Temporarily pauses/ducks
- *      Spotify or YouTube using `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`, announces your exact
- *      remaining kWh and real miles left, and tells you how many miles you immediately gain
- *      by turning off the 7.5 kW cabin heater or dropping highway speed to 55 mph!
+ * [L3 Basic] Speaks end-of-trip Prius-style summaries, DCFC fast-charge alerts, and low-battery
+ * survival advice over the car cabin speakers without blocking your media playback.
+ * [L2 Intermediate] Wraps Android `TextToSpeech` and `MediaPlayer` with transient audio ducking
+ * (`AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`) via `AudioManager`.
+ * [L1 Advanced] Computes real-time HVAC vs speed range trade-offs and abandons audio focus
+ * deterministically inside `UtteranceProgressListener` callbacks across API levels.
  */
 class BoltAudioAndVoiceCoach(private val context: Context) {
 

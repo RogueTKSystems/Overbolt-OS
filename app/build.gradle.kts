@@ -22,16 +22,57 @@ android {
     versionName = (project.findProperty("overboltVersionName") as String?)
       ?: System.getenv("OVERBOLT_VERSION_NAME")
       ?: "2.2.0-local"
+    val brandingMode = (project.findProperty("overboltBrandingMode") as String?)
+      ?: System.getenv("OVERBOLT_BRANDING_MODE")
+      ?: "BRANDED"
+    val isUnbrandedMode = brandingMode.equals("UNBRANDED", ignoreCase = true)
+
     val githubRepo = (project.findProperty("overboltGithubRepo") as String?)
       ?: System.getenv("GITHUB_REPOSITORY")
-      ?: ""
+      ?: "RogueTKSystems/Overbolt-OS"
     val buildTimestampUtc = (project.findProperty("overboltBuildUtc") as String?)
       ?: System.getenv("OVERBOLT_BUILD_UTC")
       ?: "local"
-    buildConfigField("String", "GITHUB_REPO", "\"${githubRepo.replace("\"", "")}\"")
+    buildConfigField("boolean", "IS_UNBRANDED_MODE", isUnbrandedMode.toString())
+    buildConfigField(
+      "String",
+      "GITHUB_REPO",
+      "\"${if (isUnbrandedMode) "" else githubRepo.replace("\"", "")}\""
+    )
     buildConfigField("String", "BUILD_TIMESTAMP_UTC", "\"${buildTimestampUtc.replace("\"", "")}\"")
 
+    if (isUnbrandedMode) {
+      applicationIdSuffix = ".preview"
+      manifestPlaceholders["appLabel"] = "Dash Companion Preview"
+      manifestPlaceholders["appIcon"] = "@drawable/ic_launcher_preview"
+      manifestPlaceholders["appRoundIcon"] = "@drawable/ic_launcher_preview"
+    } else {
+      manifestPlaceholders["appLabel"] = "@string/app_name"
+      manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
+      manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_round"
+    }
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  if (((project.findProperty("overboltBrandingMode") as String?)
+      ?: System.getenv("OVERBOLT_BRANDING_MODE")
+      ?: "BRANDED").equals("UNBRANDED", ignoreCase = true)
+  ) {
+    sourceSets {
+      getByName("debug") {
+        res.directories.add("src/unbranded/res")
+      }
+      getByName("release") {
+        res.directories.add("src/unbranded/res")
+      }
+    }
+  } else {
+    sourceSets {
+      getByName("main") {
+        res.directories.add("src/branded/res")
+      }
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

@@ -33,6 +33,7 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.example.overbolt.config.OverBoltBranding
 import com.example.overbolt.data.local.ChargeSessionEntity
 import com.example.overbolt.data.local.ChargerStationEntity
 import com.example.overbolt.data.local.OverBoltDatabase
@@ -57,14 +58,15 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS — ANDROID AUTO 10.2" BOLT EV DASHBOARD SCREENS (CAR API LEVEL 1+)
+ * OVERBOLT OS - ANDROID AUTO 10.2" BOLT EV DASHBOARD SCREENS (CAR API LEVEL 1+)
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * Android Auto strictly enforces distraction-optimized templates so drivers can glance at
- * critical telemetry and tap large targets safely while driving. Every screen below uses
- * Car API Level 1 `ListTemplate` + `SectionedItemList` so it runs cleanly on EVERY version
- * of Android Auto and AAWireless TWO+ without crashing on host version mismatches!
+ * [L3 Basic] Renders distraction-optimized Android Auto menus for live Bolt telemetry, IRS
+ * trip classification, TOU charging guards, ESP32 commands, and dash video theater.
+ * [L2 Intermediate] Uses Car App Library API Level 1 `ListTemplate`, `SectionedItemList`, and
+ * `NavigationTemplate` with throttled `invalidate()` refreshes (`>= 1500 ms`).
+ * [L1 Advanced] Reads display branding via `OverBoltBranding.appDisplayName` and enforces
+ * `theaterVideoCutoffSpeedMph` interlocks on the hardware `SurfaceCallback`.
  */
 
 /**
@@ -213,7 +215,7 @@ class OverBoltAutoCockpitScreen(carContext: CarContext) : Screen(carContext), De
             .build()
 
         return ListTemplate.Builder()
-            .setTitle("OverBolt OS • 2021 Bolt EV")
+            .setTitle("${OverBoltBranding.appDisplayName} • 2021 Bolt EV")
             .setHeaderAction(Action.APP_ICON)
             .setActionStrip(actionStrip)
             .addSectionedList(SectionedItemList.create(telemetryList, "Live Bolt Telemetry"))
@@ -463,8 +465,9 @@ class OverBoltAutoEsp32Screen(carContext: CarContext) : Screen(carContext) {
  *   - MODE B (Zero-Permission Embedded Web Theater): If Phone Mirror isn't armed yet, spins up a
  *     `VirtualDisplay` + `Presentation` WebView directly on the Bolt's `Surface` loaded with
  *     YouTube (or your selected URL from the Media tab), forwarding dash taps & scrolls cleanly!
- *   - SAFETY INTERLOCK: If "Auto Audio-Only Above 5 mph" is ON and live Bolt OBD speed > 5 mph,
- *     the video surface masks cleanly to a dark safety banner while audio keeps playing over Bluetooth.
+ * [L3 Basic] Shows Car Theater video on the Bolt EV's 10.2" dash while parked and pauses video cleanly once above the configured speed limit.
+ * [L2 Intermediate] Collects live `preferences.settingsFlow` (`theaterAutoAudioOnlyWhenDriving`, `theaterVideoCutoffSpeedMph`) alongside OBD2 telemetry.
+ * [L1 Advanced] Drives either Mode A (`MediaProjection` shared surface) or Mode B (`VirtualDisplay` + `DashWebPresentation`) while enforcing distraction safety canvas fallback above `cutoffSpeedMph`.
  */
 class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
 
@@ -475,6 +478,7 @@ class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), Defa
     private var embeddedVirtualDisplay: VirtualDisplay? = null
     private var embeddedPresentation: DashWebPresentation? = null
     private var autoAudioOnlyWhenDriving: Boolean = true
+    private var videoCutoffSpeedMph: Int = 5
     private var isDrivingBlocked: Boolean = false
     private var busJob: Job? = null
 
@@ -517,8 +521,19 @@ class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), Defa
 
         busJob?.cancel()
         busJob = lifecycleScope.launch {
-            autoAudioOnlyWhenDriving = withContext(Dispatchers.IO) {
-                preferences.settingsFlow.first().theaterAutoAudioOnlyWhenDriving
+            launch {
+                preferences.settingsFlow.collect { s ->
+                    autoAudioOnlyWhenDriving = s.theaterAutoAudioOnlyWhenDriving
+                    videoCutoffSpeedMph = s.theaterVideoCutoffSpeedMph.coerceIn(1, 123)
+                    val t = OverBoltCarSharedBus.latestTelemetry.value
+                    val blockedNow = autoAudioOnlyWhenDriving && t.speedMph > videoCutoffSpeedMph.toDouble()
+                    if (blockedNow != isDrivingBlocked) {
+                        isDrivingBlocked = blockedNow
+                        val sc = currentSurfaceContainer
+                        if (sc != null) mainHandler.post { bindSurfaceRenderer(sc) }
+                        invalidate()
+                    }
+                }
             }
             launch {
                 OverBoltDashVideoBus.isPhoneMirrorArmed.collect {
@@ -534,7 +549,7 @@ class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), Defa
             }
             launch {
                 OverBoltCarSharedBus.latestTelemetry.collect { t ->
-                    val blockedNow = autoAudioOnlyWhenDriving && t.speedMph > 5.0
+                    val blockedNow = autoAudioOnlyWhenDriving && t.speedMph > videoCutoffSpeedMph.toDouble()
                     if (blockedNow != isDrivingBlocked) {
                         isDrivingBlocked = blockedNow
                         val sc = currentSurfaceContainer
@@ -610,7 +625,7 @@ class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), Defa
             surface,
             w,
             h,
-            "AUDIO ONLY - VEHICLE MOVING\nSpeed >5 mph — Video Paused Over Bolt Speakers"
+            "AUDIO ONLY - VEHICLE MOVING\nSpeed > $videoCutoffSpeedMph mph - Video Paused Over Bolt Speakers"
         )
     }
 
@@ -629,7 +644,7 @@ class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), Defa
                 textSize = (h * 0.055f).coerceIn(16f, 26f)
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText("OverBolt OS • 2021 Bolt EV Dash Theater", w / 2f, h * 0.36f, titlePaint)
+            canvas.drawText("2021 Bolt EV Dash Theater", w / 2f, h * 0.36f, titlePaint)
             val lines = message.split("\n")
             lines.forEachIndexed { idx, line ->
                 canvas.drawText(line, w / 2f, h * 0.52f + idx * (bodyPaint.textSize * 1.45f), bodyPaint)
@@ -646,7 +661,7 @@ class OverBoltAutoVideoScreen(carContext: CarContext) : Screen(carContext), Defa
                     .setTitle(if (mirrorActive) "Mirror Live" else "Play/Pause")
                     .setOnClickListener {
                         if (mirrorActive) {
-                            CarToast.makeText(carContext, "Mirroring phone screen — control video in YouTube app", CarToast.LENGTH_SHORT).show()
+                            CarToast.makeText(carContext, "Mirroring phone screen: control video in YouTube app", CarToast.LENGTH_SHORT).show()
                         } else {
                             mainHandler.post { embeddedPresentation?.togglePlayPause() }
                         }

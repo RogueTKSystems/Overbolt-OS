@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OverBolt Wrist — Amazfit Balance 2 Interactive Watch Emulator</title>
+  <title>OverBolt Wrist - Amazfit Balance 2 Interactive Watch Emulator</title>
   <style>
     :root {
       --bg: #080b10;
@@ -280,19 +280,19 @@
 </head>
 <body>
   <header>
-    <h1>OverBolt Wrist — Amazfit Balance 2 Emulator (480×480 AMOLED)</h1>
+    <h1>OverBolt Wrist - Amazfit Balance 2 Emulator (480×480 AMOLED)</h1>
     <p>
       Interactive standalone browser simulator for the Zepp OS 5 watch companion (<code>watch/amazfit-balance-2/</code>).
       Test live SoC gauge arcs, DCFC 55% / 68% haptic cliff buzzes, 96-cell &amp; 12V alerts, 1-tap IRS trip tags,
-      10m Family Pass, Remote Climate, and the crimson 1-tap Traffic Stop trigger — or probe a running phone bridge on <code>127.0.0.1:8765</code>.
+      10m Family Pass, Remote Climate, and the crimson 1-tap Traffic Stop trigger - or probe a running phone bridge on <code>127.0.0.1:8765</code>.
     </p>
   </header>
 
   <main class="workspace">
     <!-- 480x480 Circular Amazfit Balance 2 Watch Face -->
     <div class="watch-shell" id="watchShell">
-      <div class="crown" title="Rotary Crown — Next Screen" onclick="cycleScreen()"></div>
-      <div class="side-btn" title="Shortcut Button — Quick Actions" onclick="showScreen('actions')"></div>
+      <div class="crown" title="Rotary Crown - Next Screen" onclick="cycleScreen()"></div>
+      <div class="side-btn" title="Shortcut Button - Quick Actions" onclick="showScreen('actions')"></div>
 
       <div class="amoled">
         <!-- 270-degree Outer Bezel SoC Gauge -->
@@ -557,7 +557,7 @@
         updateSim();
         logEvent('Synced live telemetry from OverBolt OS phone bridge!');
       } catch (err) {
-        logEvent('Local bridge offline — using interactive simulator controls.');
+        logEvent('Local bridge offline - using interactive simulator controls.');
       }
     }
 

@@ -94,15 +94,18 @@ data class BundledWatchBuildInfo(
 
 /**
  * =========================================================================================
- * OVERBOLT OS — AMAZFIT BALANCE 2 (ZEPP OS) LOCAL LOOPBACK BRIDGE SERVER
+ * OVERBOLT OS - AMAZFIT BALANCE 2 (ZEPP OS) LOCAL LOOPBACK BRIDGE SERVER
  * =========================================================================================
  *
- * Binds STRICTLY to 127.0.0.1 (device loopback only — never exposed to Wi-Fi or the internet)
- * so the Zepp OS `app-side` companion service running inside the Zepp mobile app on the same
- * OnePlus 13 phone can fetch live 2021 Bolt EV OBD2 telemetry, classify the latest trip for
- * IRS Schedule C, trigger LILYGO ESP32-S3 remote cabin pre-heat, log FLSA pre-shift Timewarp
- * audits (`/api/watch/shift-state` & `/api/watch/shift-audit`), AND download the patched
- * `OverBoltWrist-Balance2-zpk.zip` preview package 100% offline with zero 404 errors.
+ * [L3 Basic] Lets your Amazfit Balance 2 watch read battery stats, tag trips, grant Family Pass,
+ * and log pre-shift Timewarp audits completely offline on the same phone.
+ *
+ * [L2 Intermediate] Runs a local HTTP bridge on `127.0.0.1:8765` serving live JSON status,
+ * trip/climate/sentry/shift REST commands, and bundled Zepp OS preview `.zip` assets.
+ *
+ * [L1 Advanced] Enforces strict loopback `InetAddress` binding, constant-time
+ * `X-OverBolt-Watch-Token` checks (`MessageDigest.isEqual`), `Content-Length` bounds, and
+ * ring-buffered diagnostic receipts.
  */
 class OverBoltWatchBridgeServer(
     private val context: Context,

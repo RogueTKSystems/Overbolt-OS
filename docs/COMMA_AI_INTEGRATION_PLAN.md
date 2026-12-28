@@ -1,8 +1,8 @@
 # OverBolt OS + Latest-Gen comma.ai (`comma four` / `openpilot`) Integration Architecture & Feature Plan
 
-> **Status:** Future Architecture Blueprint (Planning Document — No Code Implemented Yet)  
-> **License:** CC0 1.0 Universal (Public Domain) — Zero PII / Zero Developer Cloud  
-> **Target Vehicle:** 2021 Chevrolet Bolt EV Premier (Driver Confidence II LKAS + Pedal Interceptor for longitudinal/regen control) — plus pluggable support for 2022–2023 Bolt EV/EUV (native CAN-FD/ACC) and any openpilot-supported vehicle.  
+> **Status:** Future Architecture Blueprint (Planning Document - No Code Implemented Yet)  
+> **License:** CC0 1.0 Universal (Public Domain) - Zero PII / Zero Developer Cloud  
+> **Target Vehicle:** 2021 Chevrolet Bolt EV Premier (Driver Confidence II LKAS + Pedal Interceptor for longitudinal/regen control) - plus pluggable support for 2022–2023 Bolt EV/EUV (native CAN-FD/ACC) and any openpilot-supported vehicle.  
 > **Target Comma Hardware:** **comma four** (Snapdragon 845 MAX, 1.9" 300 PPI OLED, 128 GB storage, Dual 360° + Narrow Telephoto + IR Night-Vision Cabin Driver-Monitoring Camera, 3D IMU, High-Precision GPS, Mic, Native CAN FD, Wi-Fi + LTE, **AGNOS** + **openpilot 1.0+**) + **GM Car Harness** + optional **comma power** OBD-II cable.
 
 ---
@@ -16,7 +16,7 @@ Integrating a **comma four** adds **three missing physical senses and an onboard
 2. **Real-Time High-Speed Raw CAN / CAN-FD Frame Bus Access** (`100 Hz+` vs `1.2s` ELM327 request-response polling over Vgate Bluetooth), plus direct steering torque (`LKAS`) and **Pedal Interceptor** regenerative acceleration/braking telemetry.
 3. **Always-On AGNOS Linux Robotics Compute Node (`128 GB` local ring buffer)** running right at the top of the windshield behind the rearview mirror.
 
-Crucially, because **OverBolt OS mandates 100% local-first / zero-developer-cloud**, all communication between the `comma four` and OverBolt OS runs **strictly peer-to-peer on the car's local Wi-Fi / hotspot LAN** (OnePlus 13 / In-Car OnePlus 9 Pro hotspot or USB-C RNDIS Ethernet, using a local read-only **OverBolt AGNOS Sidecar Daemon** speaking REST + WebSocket/JSON or Cereal frames—never routing telemetry through third-party cloud servers unless the user explicitly enables Comma Connect).
+Crucially, because **OverBolt OS mandates 100% local-first / zero-developer-cloud**, all communication between the `comma four` and OverBolt OS runs **strictly peer-to-peer on the car's local Wi-Fi / hotspot LAN** (OnePlus 13 / In-Car OnePlus 9 Pro hotspot or USB-C RNDIS Ethernet, using a local read-only **OverBolt AGNOS Sidecar Daemon** speaking REST + WebSocket/JSON or Cereal frames - never routing telemetry through third-party cloud servers unless the user explicitly enables Comma Connect).
 
 ---
 
@@ -42,7 +42,7 @@ Unlike the 2022–2023 Bolt EV/EUV (which have factory Adaptive Cruise Control a
 1. **Zero-Dongle 100 Hz Passive Telemetry Stream (Instant Coasting & Regen Precision):**
    - Replace `~1.2s` Bluetooth ELM327 polling lag with `50–100 Hz` real-time wheel speeds, steering angle, HV voltage/current, hydraulic brake pressure, and pedal-interceptor regen commands streamed over local WebSocket from the `comma four` Panda to OverBolt's Cockpit.
 2. **Dual-Layer End-to-End Dash & Evidence Video Vault (360° + Narrow + Cabin IR):**
-   - Automatically pull lossless 60-second `comma four` segments (`qcamera.ts`, `fcamera.hevc`, `ecamera.hevc` 360° wide, and `dcamera.hevc` IR night-vision cabin) straight into OverBolt's `DashCamClipEntity` over `5 GHz` Wi-Fi—completing blind-spot and interior evidence alongside the IIWEY N5 4-channel dash cam.
+   - Automatically pull lossless 60-second `comma four` segments (`qcamera.ts`, `fcamera.hevc`, `ecamera.hevc` 360° wide, and `dcamera.hevc` IR night-vision cabin) straight into OverBolt's `DashCamClipEntity` over `5 GHz` Wi-Fi - completing blind-spot and interior evidence alongside the IIWEY N5 4-channel dash cam.
 3. **One-Tap Comma Route ↔ IRS Schedule C Trip & MRE 902(14) Forensic Pairing:**
    - Every drive segment recorded by openpilot has millimeter-grade high-precision GPS, exact drive start/stop timestamps, and cryptographic route hashes. OverBolt auto-imports exact road geometry into `TripEntity` + `RoutePointEntity` (eliminating GPS urban-canyon jitter and cutting Google Roads API dependency to zero).
 4. **Engaged vs. Manual Driving Efficiency & Friction-Brake Audit:**
@@ -59,9 +59,9 @@ Unlike the 2022–2023 Bolt EV/EUV (which have factory Adaptive Cruise Control a
 1. **Automated "Friction-Brake vs. Regen" Coaching Replay Clips:**
    - Whenever you mash the hydraulic brake pedal hard enough to waste >`250 kPa` (or take an intersection too hot for 1-pedal regen), OverBolt flags that 15-second `comma four` front + wide clip and calculates the exact **kWh and cents wasted vs. what openpilot's smooth coast-down curve would have captured**.
 2. **Real-Time Pothole Computer-Vision + Z-Axis IMU Ground-Truth Crowd Map (Local):**
-   - Pair OverBolt's `200 Hz` Z-axis phone pothole detector (`>= 2.2G / 3.5G`) with `comma four`'s synchronized `fcamera`/`ecamera` road frame + high-precision GPS. Next time you approach that exact stretch of Michigan road, OverBolt gives a gentle **"Severe pothole 250 ft ahead — reduce speed"** voice/watch alert *and* attaches timestamped photo proof if you ever file a municipal tire/wheel damage claim.
+   - Pair OverBolt's `200 Hz` Z-axis phone pothole detector (`>= 2.2G / 3.5G`) with `comma four`'s synchronized `fcamera`/`ecamera` road frame + high-precision GPS. Next time you approach that exact stretch of Michigan road, OverBolt gives a gentle **"Severe pothole 250 ft ahead - reduce speed"** voice/watch alert *and* attaches timestamped photo proof if you ever file a municipal tire/wheel damage claim.
 3. **IR Night-Vision Interior Passenger Check & Medical/Sensory Fatigue Alert:**
-   - Using `comma four`'s interior **infrared driver/cabin camera** (zero privacy leak—100% on-device inference), detect driver drowsiness/microsleep or passenger distress in pitch darkness and escalate gently via Amazfit Balance 2 wrist vibration, cabin climate adjustment, or Sensory-Safe calming cues.
+   - Using `comma four`'s interior **infrared driver/cabin camera** (zero privacy leak - 100% on-device inference), detect driver drowsiness/microsleep or passenger distress in pitch darkness and escalate gently via Amazfit Balance 2 wrist vibration, cabin climate adjustment, or Sensory-Safe calming cues.
 4. **Live Charger Stall & Snow/ICE-Spot Visual Scouting:**
    - As you roll into a public ChargePoint/DCFC lot, the `comma four` narrow telephoto camera sees whether stalls are iced/snowed-in or occupied by a non-EV vehicle *before* you commit to pulling in, saving local thumbnails into `ChargerStationEntity` notes for future winter routing.
 5. **Windshield Frost Optical Verification Loop (Open-Meteo + Actual Camera Proof):**
@@ -81,7 +81,7 @@ Unlike the 2022–2023 Bolt EV/EUV (which have factory Adaptive Cruise Control a
    - *Fix:* Triggering **Biometric Traffic Stop Shield** (from phone, NavRail, or Amazfit Balance 2) simultaneously sends a local `POST :8780/preserve-incident` call to `comma four`, **hardware-pinning the last 5 minutes + ongoing forward, 360° wide, telephoto, cabin IR night-vision, and internal microphone recordings** in protected non-overwriting storage so the ring buffer can never delete them.
 3. **Pedal Interceptor / Watchdog Asymmetric Failure Detection:**
    - *Edge Case:* In a 2021 Bolt EV running a community Pedal Interceptor, if the interceptor harness loosens or throws a pedal plausibility fault (`DTC P2138` / regen drop), the driver needs immediate plain-English recovery advice.
-   - *Fix:* OverBolt's Health & Voice Coach monitors Comma Panda's `gasInterceptorDetected` / fault state alongside `HPCM2` / `OBD DTC` codes and immediately announces `"Pedal interceptor disengaged — foot control active, pull over safely to inspect RJ45 connector"` while auto-logging the fault snapshot + CAN freeze-frame to the Vault.
+   - *Fix:* OverBolt's Health & Voice Coach monitors Comma Panda's `gasInterceptorDetected` / fault state alongside `HPCM2` / `OBD DTC` codes and immediately announces `"Pedal interceptor disengaged - foot control active, pull over safely to inspect RJ45 connector"` while auto-logging the fault snapshot + CAN freeze-frame to the Vault.
 4. **Garage / Underground Structure Dead-Reckoning & Midnight Boundary Split:**
    - *Edge Case:* Parking underground loses GPS for IRS start/end geofences and crosses midnight during a long delivery shift.
    - *Fix:* Fuse `comma four`'s 3D accelerometer/gyroscope + wheel-speed odometry for sub-meter indoor dead reckoning back to the garage entrance, and cleanly split multi-day openpilot segments across `00:00` boundaries for audit-proof Tax & FLSA logs.
@@ -108,16 +108,16 @@ Unlike the 2022–2023 Bolt EV/EUV (which have factory Adaptive Cruise Control a
 
 ## 7. Phased Implementation Plan & Modular Android Code Seams
 
-### Phase 1 — Read-Only Local Wi-Fi Bridge (Zero Risk to Vehicle Control)
+### Phase 1 - Read-Only Local Wi-Fi Bridge (Zero Risk to Vehicle Control)
 1. **AGNOS Sidecar (`comma` device, user-space Python/FastAPI on port `8780`):** Subscribes read-only to local `cereal` (`carState`, `controlsState`, `longitudinalPlan`, `gpsLocationExternal`, `deviceState`, `driverMonitoringState`) and serves JSON/WebSocket + `/DCIM`-style clip download endpoints exclusively on local LAN (`X-OverBolt-Comma-Token`).
 2. **Android Driver (`DashCamDriverType.COMMA_AGNOS_HTTP`):** Register inside `PluggableDashCamAdapter.kt` so Dash Cam Studio downloads `fcamera`/`ecamera`/`dcamera` clips identically to IIWEY N5.
 3. **Comma State Client (`CommaAgnosBridgeClient.kt`):** New client feeding `CommaTelemetryState` into `OverBoltViewModel` (Cockpit openpilot badge, engaged miles counter, and 12V arbitration lock).
 
-### Phase 2 — Incident Preservation, Pothole Vision & 12V Power Arbitration
+### Phase 2 - Incident Preservation, Pothole Vision & 12V Power Arbitration
 1. **Traffic Stop & Sentry Incident Pinning:** Wire `SecurityCoordinator` to invoke `POST http://<comma-ip>:8780/preserve-incident` on Traffic Stop trigger or `>= 2.2G` pothole impact.
-2. **Room `v4 -> v5` Migration (Strict Lossless Mandate):** Add `commaEngagedMiles`, `commaRouteId`, and `commaBranchName` columns to `TripEntity` via explicit `MIGRATION_4_5` (`ALTER TABLE trips ADD COLUMN ...`) — **never** `fallbackToDestructiveMigration()`.
+2. **Room `v4 -> v5` Migration (Strict Lossless Mandate):** Add `commaEngagedMiles`, `commaRouteId`, and `commaBranchName` columns to `TripEntity` via explicit `MIGRATION_4_5` (`ALTER TABLE trips ADD COLUMN ...`) - **never** `fallbackToDestructiveMigration()`.
 3. **OBD-II Arbitration & 12V Coordination:** Suspend Vgate polling collisions when `COMMA_BUS_ACTIVE`, and coordinate `comma power` shutdown `< 12.45V` via `BoltObdBleClient` + `Esp32SentryClient`.
 
-### Phase 3 — Watch Haptics, Frost Verification & Pedal Interceptor Health
+### Phase 3 - Watch Haptics, Frost Verification & Pedal Interceptor Health
 1. **Frost Pre-Heat Vision Loop:** Query a single snapshot from `comma four` 10 minutes into an `ESP32 Pre-Heat` cycle to verify windshield clarity.
 2. **Pedal Interceptor Telemetry Card:** Surface regen brake request vs. physical pedal angle in Cockpit & Battery Health, with instant DTC P2138 / harness alert guidance.

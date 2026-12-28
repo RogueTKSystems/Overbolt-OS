@@ -16,10 +16,19 @@ import kotlin.math.abs
 
 /**
  * =========================================================================================
- * OVERBOLT OS v2.0 — DRIVER SAFETY, ENERGY GUARD, GIG SCREENER & SENSORY CARE ENGINE
+ * OVERBOLT OS v2.0 - DRIVER SAFETY, ENERGY GUARD, GIG SCREENER & SENSORY CARE ENGINE
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
+ * [L3 Basic] Helps keep drivers safe with glare warnings, peak electricity alerts, gig offer
+ * profit checks, pothole logging, and cabin proximity tag alerts.
+ *
+ * [L2 Intermediate] Combines solar horizon dawn/dusk glare checks, weekday `UtilityTouRateEntity`
+ * peak tariff guards, real-time Gig Offer net-profit evaluation, RSSI proximity zones for BLE
+ * guardian tags, and a configurable local timing-firewall JSON checklist.
+ *
+ * [L1 Advanced] Streams gravity-compensated `Sensor.TYPE_LINEAR_ACCELERATION` at
+ * `SENSOR_DELAY_FASTEST` (~200Hz Z-axis) to classify `>= 2.2G` and `>= 3.5G` suspension hits and
+ * evaluates deterministic BLE beacon RSSI hysteresis (`-78 dBm` / `-90 dBm` / `12s` grace).
  * Pure Kotlin domain logic & real Android hardware sensor monitors for the v2.0 cockpit suite:
  *   1. **200Hz Z-Axis Pothole & Road-Damage Logger** (`PotholeZAxisSensorMonitor`): listens to
  *      Android's real `Sensor.TYPE_LINEAR_ACCELERATION` (gravity already removed by the phone's
@@ -250,13 +259,13 @@ object OverBoltDriverSafetyAndCareEngine {
                 state = "OUT_OF_RANGE_ALERT",
                 matchedLabel = "${match.name} (${match.address})",
                 rssiDbm = match.rssi,
-                summary = "OUT OF RANGE (${match.rssi} dBm < -90 dBm) — guardian tag is far from vehicle!"
+                summary = "OUT OF RANGE (${match.rssi} dBm < -90 dBm) - guardian tag is far from vehicle!"
             )
             match.rssi <= -78 -> GuardianTagStatus(
                 state = "WEAK_SIGNAL",
                 matchedLabel = "${match.name} (${match.address})",
                 rssiDbm = match.rssi,
-                summary = "Signal weakening (${match.rssi} dBm, -78..-90 dBm) — tag is moving farther from the vehicle."
+                summary = "Signal weakening (${match.rssi} dBm, -78..-90 dBm) - tag is moving farther from the vehicle."
             )
             else -> GuardianTagStatus(
                 state = "SAFE_IN_RANGE",

@@ -10,13 +10,15 @@ import java.util.Locale
 
 /**
  * =========================================================================================
- * OVERBOLT OS — REPOSITORY LAYER
+ * OVERBOLT OS - REPOSITORY LAYER
  * =========================================================================================
  *
- * BEGINNER EXPLANATION:
- * In Android MVVM architecture, the UI and ViewModel never talk directly to SQLite.
- * Instead, they talk to a Repository. This keeps all database + DataStore coordination
- * clean, testable, and easy to swap or back up later.
+ * [L3 Basic] Acts as the single clean hallway between UI screens/ViewModel and your saved
+ * database and settings preferences.
+ * [L2 Intermediate] Wraps `OverBoltDao` and `OverBoltPreferences` behind reactive `Flow`
+ * properties and suspending transaction helpers.
+ * [L1 Advanced] Coordinates date-bounded IRS split-year recalculations and full multi-table
+ * `OverBoltBackupSnapshot` captures for atomic JSON/XLSX/MRE exports.
  */
 class OverBoltRepository(
     private val dao: OverBoltDao,
